@@ -156,6 +156,10 @@
       </header>
 
       <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="sync-status-banner" class="sync-status-banner" hidden role="status" aria-live="polite">
+        <span id="sync-status-text"></span>
+        <button type="button" id="sync-retry-btn" class="btn btn-ghost btn-xs">立即重试</button>
+      </div>
 
       <main class="main-shell">
         <!-- 1. 游戏大厅 -->
@@ -190,6 +194,9 @@
 
           <!-- 最近浏览 -->
           <section id="lobby-retention-shelf" class="retention-shelf" hidden aria-label="继续探索与最近浏览"></section>
+
+          <!-- 个性化推荐 / 热门探索 -->
+          <section id="lobby-rec-section" class="rec-section" hidden aria-label="为你推荐与热门探索"></section>
 
           <section id="forum" class="forum-teaser" aria-labelledby="forum-title">
             <div class="forum-teaser-content">
@@ -253,6 +260,8 @@
             <div class="forum-main">
               <div id="board-tabs" class="board-tabs" role="tablist" aria-label="版块筛选"></div>
               <div id="recruit-status-bar" class="recruit-status-bar" hidden role="group" aria-label="招募状态筛选"></div>
+              <div id="qa-status-bar" class="recruit-status-bar" hidden role="group" aria-label="问答解决状态筛选"></div>
+              <div id="squad-match-panel" class="squad-match-panel" hidden aria-label="智能组队匹配筛选"></div>
 
               <!-- 一句话组队 / 快速直发条 -->
               <form id="quick-squad-form" class="quick-squad-bar" aria-label="一句话组队快速入口">
@@ -272,11 +281,25 @@
                 </div>
                 <button type="submit" class="btn btn-secondary btn-sm">搜索帖子</button>
                 <div class="sort-group" role="group" aria-label="排序方式">
+                  <button type="button" class="sort-btn" data-sort="relevance" id="sort-relevance-btn" hidden>相关度</button>
                   <button type="button" class="sort-btn is-active" data-sort="latest">最新</button>
                   <button type="button" class="sort-btn" data-sort="hot">热门</button>
                 </div>
                 <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm">清空筛选</button>
               </form>
+
+              <div id="search-mode-bar" class="search-mode-bar" aria-label="搜索模式切换">
+                <div class="sort-group search-mode-group" role="group" aria-label="普通或增强搜索">
+                  <button type="button" class="sort-btn search-mode-btn is-active" data-search-mode="normal">普通搜索</button>
+                  <button type="button" class="sort-btn search-mode-btn" data-search-mode="enhanced">增强搜索</button>
+                </div>
+                <label id="search-comments-wrap" class="inline-check" hidden>
+                  <input type="checkbox" id="search-include-comments" checked>
+                  <span>包含评论内容</span>
+                </label>
+                <span id="search-mode-hint" class="muted" style="font-size:12px;">支持多关键词、中文模糊、容错及评论定位</span>
+              </div>
+              <div id="search-facets-bar" class="search-facets-bar" hidden aria-label="增强搜索分面统计"></div>
 
               <div id="active-filter-chips" class="filter-chips" hidden></div>
               <div class="list-meta">
@@ -308,6 +331,7 @@
               </div>
             </div>
             <article id="post-detail-card" class="panel detail-card"></article>
+            <section id="best-answer-slot" class="best-answer-slot" hidden aria-label="楼主采纳的最佳答案"></section>
 
             <section id="comments-panel" class="panel comments-panel" aria-labelledby="comments-heading">
               <div class="panel-header comments-panel-header">
@@ -339,6 +363,9 @@
                 </div>
               </form>
 
+              <div id="detail-new-comments-pill" class="sync-inline-pill" hidden>
+                <button type="button" id="detail-new-comments-btn" class="btn btn-outline btn-xs"></button>
+              </div>
               <div id="comment-list" class="comment-list" aria-live="polite"></div>
             </section>
           </div>
@@ -357,15 +384,33 @@
           </div>
         </section>
 
-        <!-- 5. 我的收藏 -->
+        <!-- 5. 我的收藏（含个人攻略知识库：收藏夹 / 标签 / 笔记） -->
         <section id="view-bookmarks" class="view-section" hidden aria-labelledby="bookmarks-title">
           <div class="space-shell">
             <div class="toolbar-top">
               <div>
                 <h1 id="bookmarks-title" class="page-title">我的收藏</h1>
               </div>
-              <button type="button" id="bookmarks-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+              <div class="toolbar-actions">
+                <button type="button" id="kb-new-folder-btn" class="btn btn-primary btn-sm" hidden>+ 新建收藏夹</button>
+                <button type="button" id="bookmarks-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+              </div>
             </div>
+            <div id="kb-folder-bar" class="kb-folder-bar" hidden aria-label="个人收藏夹导航"></div>
+            <form id="kb-filter-bar" class="kb-filter-bar" hidden role="search" aria-label="收藏知识库联合筛选">
+              <div class="post-search-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="kb-search-input" type="search" placeholder="搜索收藏标题、正文、个人笔记或标签…" autocomplete="off">
+              </div>
+              <select id="kb-tag-select" aria-label="按自定义标签筛选">
+                <option value="">全部标签</option>
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">筛选</button>
+              <button type="button" id="kb-clear-btn" class="btn btn-ghost btn-sm">重置</button>
+            </form>
             <div id="bookmarks-category-bar" class="board-tabs bookmarks-category-bar" hidden aria-label="按版块筛选收藏"></div>
             <div id="bookmarks-list" class="post-list" aria-live="polite"></div>
           </div>
@@ -404,6 +449,7 @@
                   </div>
                 </div>
                 <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+                <button type="button" id="chat-new-msg-pill" class="chat-new-msg-pill" hidden></button>
                 <div id="chat-context-card" class="chat-context-card" hidden></div>
                 <div id="chat-icebreakers" class="chat-icebreakers" hidden aria-label="快捷破冰话术"></div>
                 <form id="chat-send-form" class="composer-form chat-composer">
@@ -644,6 +690,51 @@
         <div id="profile-pref-games" class="pref-games-chips"></div>
       </div>
 
+      <div class="profile-section-card" style="margin-top: 10px;">
+        <form id="player-profile-form" class="stack-form">
+          <h3>玩家组队画像（用于智能匹配与推荐）</h3>
+          <p class="small-note" style="margin: 0;">设置常用位置、偏好在线时段与语音习惯，在组队版块一键匹配合适队伍。</p>
+          <div class="field">
+            <label>擅长角色 / 位置</label>
+            <div id="profile-role-chips" class="pref-games-chips" role="group" aria-label="擅长角色选择"></div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="profile-time-day">在线日期偏好</label>
+              <select id="profile-time-day">
+                <option value="any">不限日期</option>
+                <option value="weekday">工作日</option>
+                <option value="weekend">周末</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="profile-play-style">玩法风格</label>
+              <select id="profile-play-style">
+                <option value="any">不限风格</option>
+                <option value="ranked">排位冲分</option>
+                <option value="raid">副本开荒</option>
+                <option value="casual">休闲娱乐</option>
+              </select>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="profile-time-start">常在线开始（北京时间）</label>
+              <input id="profile-time-start" type="time" value="20:00">
+            </div>
+            <div class="field">
+              <label for="profile-time-end">常在线结束（北京时间）</label>
+              <input id="profile-time-end" type="time" value="22:30">
+            </div>
+          </div>
+          <label class="inline-check">
+            <input type="checkbox" id="profile-mic-check" checked>
+            <span>可以语音开麦沟通</span>
+          </label>
+          <button type="submit" id="player-profile-submit-btn" class="btn btn-secondary btn-sm">保存组队画像</button>
+        </form>
+      </div>
+
       <hr class="divider">
 
       <div class="profile-section-card">
@@ -724,6 +815,79 @@
           </div>
         </div>
 
+        <!-- 结构化组队招募配置（仅组队招募版块可见，可选启用） -->
+        <div id="post-squad-section" class="post-squad-section" hidden>
+          <label class="inline-check squad-enable-toggle">
+            <input type="checkbox" id="post-squad-enable">
+            <span>启用结构化队伍槽位（支持申请审批、自动满员与智能匹配）</span>
+          </label>
+          <div id="post-squad-fields" class="post-squad-fields" hidden>
+            <div class="two-col">
+              <div class="field">
+                <label for="post-squad-capacity">队伍总规模（含队长）</label>
+                <select id="post-squad-capacity">
+                  <option value="2">2 人队</option>
+                  <option value="3">3 人队</option>
+                  <option value="4" selected>4 人队</option>
+                  <option value="5">5 人队</option>
+                  <option value="6">6 人队</option>
+                  <option value="8">8 人队</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-squad-captain-role">队长位置</label>
+                <select id="post-squad-captain-role">
+                  <option value="任意">任意 / 补位</option>
+                  <option value="输出">输出</option>
+                  <option value="坦克">坦克</option>
+                  <option value="辅助">辅助</option>
+                  <option value="打野">打野</option>
+                  <option value="指挥">指挥</option>
+                </select>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="post-squad-start">集合开始时间（+08:00）</label>
+                <input id="post-squad-start" type="datetime-local">
+              </div>
+              <div class="field">
+                <label for="post-squad-end">预计结束时间（+08:00）</label>
+                <input id="post-squad-end" type="datetime-local">
+              </div>
+            </div>
+            <div class="field">
+              <label>急需角色名额 <span id="post-squad-roles-hint" class="muted" style="font-size:12px;">（剩余名额自动作为自由补位）</span></label>
+              <div id="post-squad-role-counters" class="squad-role-counters"></div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="post-squad-style">玩法目标</label>
+                <select id="post-squad-style">
+                  <option value="any">不限风格</option>
+                  <option value="raid">副本开荒</option>
+                  <option value="ranked">排位冲分</option>
+                  <option value="casual">休闲娱乐</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-squad-req-note">参与条件备注（选填）</label>
+                <input id="post-squad-req-note" type="text" maxlength="120" placeholder="例如：熟悉二阶段机制 / 轻松交流">
+              </div>
+            </div>
+            <div class="squad-check-row">
+              <label class="inline-check">
+                <input type="checkbox" id="post-squad-mic">
+                <span>需要开麦</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="post-squad-newbie" checked>
+                <span>新手友好</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <!-- 快捷模板 & 预览切换栏 -->
         <div class="editor-tools-row">
           <div id="post-template-bar" class="template-chips" aria-label="快捷正文模板">
@@ -765,6 +929,106 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" data-close-modal="confirm-modal">取消</button>
         <button type="button" id="confirm-ok-btn" class="btn btn-danger">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 组队申请弹窗 -->
+  <div id="squad-apply-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="squad-apply-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="squad-apply-title">申请加入队伍</h2>
+        <button type="button" class="icon-close" data-close-modal="squad-apply-modal" aria-label="关闭">×</button>
+      </div>
+      <p id="squad-apply-error" class="form-error" role="alert" hidden></p>
+      <form id="squad-apply-form" class="stack-form">
+        <div class="field">
+          <label for="squad-apply-role">申请位置</label>
+          <select id="squad-apply-role">
+            <option value="任意">任意 / 补位</option>
+            <option value="输出">输出</option>
+            <option value="坦克">坦克</option>
+            <option value="辅助">辅助</option>
+            <option value="打野">打野</option>
+            <option value="指挥">指挥</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="squad-apply-note">申请备注（选填，最多 160 字）</label>
+          <textarea id="squad-apply-note" rows="3" maxlength="160" placeholder="简述你的常用角色、经验或在线情况…"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="squad-apply-modal">取消</button>
+          <button type="submit" id="squad-apply-submit-btn" class="btn btn-primary">提交申请</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 收藏夹新建 / 重命名弹窗 -->
+  <div id="kb-folder-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="kb-folder-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="kb-folder-title">新建收藏夹</h2>
+        <button type="button" class="icon-close" data-close-modal="kb-folder-modal" aria-label="关闭">×</button>
+      </div>
+      <p id="kb-folder-error" class="form-error" role="alert" hidden></p>
+      <form id="kb-folder-form" class="stack-form">
+        <div class="field">
+          <label for="kb-folder-name-input">收藏夹名称（1–24 字）</label>
+          <input id="kb-folder-name-input" type="text" maxlength="24" placeholder="例如：开荒攻略 / 设备设置 / 稍后读" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="kb-folder-modal">取消</button>
+          <button type="submit" id="kb-folder-submit-btn" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 收藏笔记与标签编辑弹窗 -->
+  <div id="kb-meta-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="kb-meta-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="kb-meta-title">整理收藏笔记与分类</h2>
+        <button type="button" class="icon-close" data-close-modal="kb-meta-modal" aria-label="关闭">×</button>
+      </div>
+      <p id="kb-meta-post-title" class="small-note" style="margin: 0 0 10px;"></p>
+      <p id="kb-meta-error" class="form-error" role="alert" hidden></p>
+      <form id="kb-meta-form" class="stack-form">
+        <div class="field">
+          <label for="kb-meta-folder-select">归属收藏夹</label>
+          <select id="kb-meta-folder-select">
+            <option value="">未分类</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="kb-meta-tags-input">自定义标签（用逗号或空格分隔，最多 10 个）</label>
+          <input id="kb-meta-tags-input" type="text" maxlength="160" placeholder="例如：开荒, 辅助, 二阶段">
+        </div>
+        <div class="field">
+          <label for="kb-meta-note-input">个人笔记 <span id="kb-meta-note-count" class="char-count">0 / 500</span></label>
+          <textarea id="kb-meta-note-input" rows="4" maxlength="500" placeholder="记录自己的打法备忘、配装要点或待验证思路…"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="kb-meta-modal">取消</button>
+          <button type="submit" id="kb-meta-submit-btn" class="btn btn-primary">保存笔记与分类</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 队长审批与申请管理弹窗 -->
+  <div id="squad-apps-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="squad-apps-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="squad-apps-title">队伍申请管理</h2>
+        <button type="button" class="icon-close" data-close-modal="squad-apps-modal" aria-label="关闭">×</button>
+      </div>
+      <p id="squad-apps-summary" class="small-note" style="margin: 0 0 10px;"></p>
+      <div id="squad-apps-list" class="squad-apps-list"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="squad-apps-modal">关闭</button>
       </div>
     </div>
   </div>
