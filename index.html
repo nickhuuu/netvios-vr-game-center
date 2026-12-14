@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0e12">
+  <title>网易影核 NetVios | 游戏广场 · 玩家社区</title>
+  <link rel="icon" href="/assets/brand-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles.css">
+  <script src="/src/app.js" defer></script>
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Left Persistent Navigation Rail -->
+    <aside class="site-rail" aria-label="侧边导航">
+      <a href="#lobby" class="brand brand-lockup" id="brand-home" aria-label="网易影核 NetVios | 游戏广场">
+        <span class="brand-netvios-wrap">
+          <img src="/assets/netvios-logo.png" alt="网易影核 NetVios" class="brand-netvios-logo" width="76" height="49">
+        </span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="neon-sign" title="游戏广场 · 赛博玩家门头">
+          <span class="neon-joycon neon-joycon-l" aria-hidden="true"></span>
+          <span class="neon-sign-core">
+            <strong class="neon-sign-title">游戏广场</strong>
+            <small class="neon-sign-sub">VR HUB</small>
+          </span>
+          <span class="neon-joycon neon-joycon-r" aria-hidden="true"></span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <div class="rail-section-head">
+          <span class="rail-section-zh">探索社区</span>
+          <span class="rail-section-en" aria-hidden="true">EXPLORE</span>
+        </div>
+        <button type="button" class="nav-btn" data-view="lobby" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span class="nav-label">游戏大厅</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="forum">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="nav-label">玩家论坛</span>
+        </button>
+
+        <div class="rail-section-head">
+          <span class="rail-section-zh">我的空间</span>
+          <span class="rail-section-en" aria-hidden="true">MY SPACE</span>
+        </div>
+        <button type="button" class="nav-btn" data-view="following">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+          <span class="nav-label">我的关注</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="bookmarks">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="nav-label">我的收藏</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="chats">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          <span class="nav-label">私聊</span>
+          <span id="nav-chat-badge" class="badge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="notifications">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="nav-label">通知</span>
+          <span id="nav-notif-badge" class="badge" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="rail-cta-wrap">
+        <button type="button" id="rail-new-post-btn" class="btn btn-primary btn-sm rail-cta-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>发布新帖</span>
+        </button>
+        <button type="button" id="rail-picker-btn" class="btn btn-neon-ghost btn-sm rail-picker-btn">
+          <span class="picker-dice-icon" aria-hidden="true">🎲</span>
+          <span>今晚玩什么</span>
+        </button>
+      </div>
+
+      <div class="rail-games-block" aria-label="快捷游戏社区">
+        <div class="rail-section-head">
+          <span class="rail-section-zh">游戏社区</span>
+          <span class="rail-section-en" aria-hidden="true">GAMES</span>
+        </div>
+        <div id="rail-games-list" class="rail-games-list"></div>
+      </div>
+    </aside>
+
+    <!-- Main Right Workspace Column -->
+    <div class="workspace-column">
+      <header class="site-header">
+        <div class="header-inner">
+          <div class="header-left">
+            <a href="#lobby" class="brand brand-lockup header-brand-mobile" id="brand-home-mobile" aria-label="网易影核 NetVios | 游戏广场">
+              <span class="brand-netvios-wrap">
+                <img src="/assets/netvios-logo.png" alt="网易影核 NetVios" class="brand-netvios-logo" width="54" height="35">
+              </span>
+              <span class="brand-divider" aria-hidden="true"></span>
+              <span class="neon-sign is-compact">
+                <span class="neon-joycon neon-joycon-l" aria-hidden="true"></span>
+                <span class="neon-sign-core">
+                  <strong class="neon-sign-title">游戏广场</strong>
+                </span>
+                <span class="neon-joycon neon-joycon-r" aria-hidden="true"></span>
+              </span>
+            </a>
+            <div class="header-context">
+              <span id="header-context-title" class="header-context-title">游戏大厅</span>
+              <span class="header-context-sep" aria-hidden="true">/</span>
+              <span id="header-context-sub" class="header-context-sub">发现游戏与玩家社区</span>
+            </div>
+          </div>
+
+          <div class="header-right">
+            <button type="button" id="open-cmd-btn" class="cmd-trigger-btn" title="极速命令面板 (Ctrl + K)" aria-label="打开极速命令面板">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <span class="cmd-trigger-label">极速直达…</span>
+              <kbd class="cmd-kbd">Ctrl K</kbd>
+            </button>
+
+            <div class="account-bar" id="account-bar">
+              <button type="button" id="open-auth-btn" class="btn btn-primary btn-sm">登录 / 注册</button>
+              <div id="user-menu" class="user-menu" hidden>
+                <button type="button" id="open-profile-btn" class="profile-trigger" title="查看与修改个人资料"></button>
+                <button type="button" id="logout-btn" class="btn btn-outline btn-sm">退出</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+      <main class="main-shell">
+        <!-- 1. 游戏大厅 -->
+        <section id="view-lobby" class="view-section">
+          <section class="hero" aria-roledescription="轮播" aria-label="精选游戏">
+            <div class="hero-backdrop" aria-hidden="true">
+              <img id="hero-backdrop-img" src="/assets/covers/game-101.jpg" alt="">
+            </div>
+            <div class="hero-controls" role="group" aria-label="轮播控制">
+              <button type="button" id="hero-toggle" aria-label="暂停轮播"></button>
+              <button type="button" id="hero-prev" aria-label="上一款游戏">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
+              <span id="hero-counter" class="mono"></span>
+              <button type="button" id="hero-next" aria-label="下一款游戏">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+            <div id="hero-spotlight-card" class="spotlight-card">
+              <p class="eyebrow" id="hero-kicker"></p>
+              <h1 id="hero-title"></h1>
+              <p class="spotlight-desc"></p>
+              <button type="button" class="btn btn-primary" id="hero-enter">进入论坛 →</button>
+            </div>
+            <div id="hero-spotlight-thumbs" class="spotlight-thumbs" role="group" aria-label="切换精选游戏"></div>
+            <div class="hero-progress" aria-hidden="true"><span id="hero-progress-bar" class="hero-progress-bar"></span></div>
+          </section>
+
+          <!-- 最近浏览 -->
+          <section id="lobby-retention-shelf" class="retention-shelf" hidden aria-label="继续探索与最近浏览"></section>
+
+          <section id="forum" class="forum-teaser" aria-labelledby="forum-title">
+            <div class="forum-teaser-content">
+              <p class="eyebrow">COMMUNITY BOARDS</p>
+              <h2 id="forum-title">玩家论坛</h2>
+              <div id="teaser-board-pills" class="teaser-board-pills"></div>
+            </div>
+            <div class="forum-teaser-cta">
+              <button type="button" id="teaser-quick-squad-btn" class="btn btn-outline">⚡ 一句话组队</button>
+              <button id="forum-entry" type="button" class="btn btn-primary">进入玩家论坛</button>
+            </div>
+          </section>
+
+          <section id="games" class="section" aria-labelledby="games-title">
+            <div class="section-heading">
+              <h2 id="games-title">全部游戏</h2>
+              <form id="search-form" role="search">
+                  <label class="sr-only" for="game-query">搜索游戏名称、类型或标签</label>
+                  <div class="search-row">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"/>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input id="game-query" name="q" type="search" placeholder="搜游戏、类型或标签" autocomplete="off">
+                    <button type="submit">搜索游戏</button>
+                  </div>
+                </form>
+              <div class="section-heading-actions">
+                <button type="button" id="lobby-picker-btn" class="btn btn-neon-ghost btn-sm">
+                  <span aria-hidden="true">🎲</span>
+                  <span>今晚玩什么</span>
+                </button>
+                <span id="result-count" class="muted"></span>
+              </div>
+            </div>
+            <div id="genre-filter-bar" class="genre-filter-bar" aria-label="按类型快捷筛选"></div>
+            <div id="game-grid" class="game-grid" aria-live="polite"></div>
+            <p id="status" class="status" role="status"></p>
+          </section>
+        </section>
+
+        <!-- 2. 玩家论坛 -->
+        <section id="view-forum" class="view-section" hidden aria-labelledby="forum-main-title">
+          <div class="toolbar-top">
+            <div class="toolbar-title-group">
+              <h1 id="forum-main-title" class="page-title">玩家论坛</h1>
+              <label class="inline-select">
+                <span class="muted">当前游戏</span>
+                <select id="forum-game-filter" aria-label="按游戏筛选">
+                  <option value="">全部游戏</option>
+                </select>
+              </label>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" id="forum-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+              <button type="button" id="new-post-btn" class="btn btn-primary btn-sm">发布帖子</button>
+            </div>
+          </div>
+
+          <div class="forum-layout">
+            <div class="forum-main">
+              <div id="board-tabs" class="board-tabs" role="tablist" aria-label="版块筛选"></div>
+              <div id="recruit-status-bar" class="recruit-status-bar" hidden role="group" aria-label="招募状态筛选"></div>
+
+              <!-- 一句话组队 / 快速直发条 -->
+              <form id="quick-squad-form" class="quick-squad-bar" aria-label="一句话组队快速入口">
+                <span class="quick-squad-badge">⚡ 一句话组队</span>
+                <input id="quick-squad-input" type="text" maxlength="80" aria-label="一句话组队" placeholder="例如，峡谷竞技场今晚8点缺1位辅助" autocomplete="off">
+                <button type="submit" class="btn btn-emerald btn-sm">生成组队帖</button>
+              </form>
+
+              <form id="post-search-form" class="post-search-bar" role="search">
+                <label class="sr-only" for="post-query">搜索帖子标题或正文</label>
+                <div class="post-search-input-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                  </svg>
+                  <input id="post-query" type="search" placeholder="搜索帖子标题或正文关键词" autocomplete="off">
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">搜索帖子</button>
+                <div class="sort-group" role="group" aria-label="排序方式">
+                  <button type="button" class="sort-btn is-active" data-sort="latest">最新</button>
+                  <button type="button" class="sort-btn" data-sort="hot">热门</button>
+                </div>
+                <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm">清空筛选</button>
+              </form>
+
+              <div id="active-filter-chips" class="filter-chips" hidden></div>
+              <div class="list-meta">
+                <span id="post-list-summary" class="muted"></span>
+              </div>
+              <div id="post-list" class="post-list" aria-live="polite"></div>
+              <div id="post-pagination" class="pagination" hidden>
+                <button type="button" id="page-prev-btn" class="btn btn-outline btn-sm">上一页</button>
+                <span id="page-info" class="muted mono"></span>
+                <button type="button" id="page-next-btn" class="btn btn-outline btn-sm">下一页</button>
+              </div>
+            </div>
+
+            <aside id="forum-aside" class="forum-aside" aria-label="社区游戏上下文"></aside>
+          </div>
+        </section>
+
+        <!-- 3. 帖子详情 -->
+        <section id="view-post-detail" class="view-section" hidden aria-labelledby="detail-post-title">
+          <div class="reading-progress-track" aria-hidden="true">
+            <span id="reading-progress-bar" class="reading-progress-bar"></span>
+          </div>
+          <div class="detail-shell">
+            <div class="detail-topbar">
+              <button type="button" id="detail-back-btn" class="btn btn-outline btn-sm">← 返回列表</button>
+              <div class="action-group">
+                <button type="button" id="detail-jump-comments-btn" class="btn btn-ghost btn-sm">直达评论</button>
+                <button type="button" id="detail-refresh-btn" class="btn btn-ghost btn-sm">刷新讨论</button>
+              </div>
+            </div>
+            <article id="post-detail-card" class="panel detail-card"></article>
+
+            <section id="comments-panel" class="panel comments-panel" aria-labelledby="comments-heading">
+              <div class="panel-header comments-panel-header">
+                <div class="comments-heading-left">
+                  <h2 id="comments-heading">全部评论</h2>
+                  <span id="detail-comment-count" class="muted"></span>
+                </div>
+                <div class="sort-group comment-filter-group" role="group" aria-label="评论筛选">
+                  <button type="button" class="sort-btn comment-filter-btn is-active" data-comment-filter="all">全部</button>
+                  <button type="button" class="sort-btn comment-filter-btn" data-comment-filter="op">只看楼主</button>
+                </div>
+              </div>
+
+              <form id="comment-form" class="composer-form">
+                <div id="reply-banner" class="reply-banner" hidden>
+                  <span id="reply-target-text"></span>
+                  <button type="button" id="cancel-reply-btn" class="btn btn-ghost btn-xs">取消回复</button>
+                </div>
+                <label for="comment-input">发表跟帖或回复</label>
+                <div class="composer-box">
+                  <textarea id="comment-input" rows="3" maxlength="1000" placeholder="写下你的想法、攻略补充或提问…"></textarea>
+                  <div class="composer-footer">
+                    <div class="composer-meta-left">
+                      <span id="comment-char-count" class="char-count">0 / 1000</span>
+                      <span class="kbd-hint">Ctrl + Enter 发送</span>
+                    </div>
+                    <button type="submit" id="comment-submit-btn" class="btn btn-primary btn-sm">发表评论</button>
+                  </div>
+                </div>
+              </form>
+
+              <div id="comment-list" class="comment-list" aria-live="polite"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 4. 我的关注 -->
+        <section id="view-following" class="view-section" hidden aria-labelledby="following-title">
+          <div class="space-shell">
+            <div class="toolbar-top">
+              <div>
+                <h1 id="following-title" class="page-title">我的关注</h1>
+              </div>
+              <button type="button" id="following-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+            </div>
+            <div id="following-list" class="post-list" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- 5. 我的收藏 -->
+        <section id="view-bookmarks" class="view-section" hidden aria-labelledby="bookmarks-title">
+          <div class="space-shell">
+            <div class="toolbar-top">
+              <div>
+                <h1 id="bookmarks-title" class="page-title">我的收藏</h1>
+              </div>
+              <button type="button" id="bookmarks-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+            </div>
+            <div id="bookmarks-category-bar" class="board-tabs bookmarks-category-bar" hidden aria-label="按版块筛选收藏"></div>
+            <div id="bookmarks-list" class="post-list" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- 6. 私聊（Split-Pane Workspace + Vios Bot Assistant） -->
+        <section id="view-chats" class="view-section" hidden aria-labelledby="chats-title">
+          <div class="toolbar-top">
+            <div>
+              <h1 id="chats-title" class="page-title">私聊消息</h1>
+            </div>
+            <button type="button" id="chats-refresh-btn" class="btn btn-outline btn-sm">刷新会话</button>
+          </div>
+          <div id="chats-guest-box" class="empty-rich-shell" hidden></div>
+          <div id="chats-workspace" class="chats-layout" hidden>
+            <aside class="panel chat-sidebar" aria-label="会话列表">
+              <div class="panel-header">
+                <h2>会话列表</h2>
+                <span id="chat-total-unread" class="badge-soft mono"></span>
+              </div>
+              <div id="chat-list" class="chat-list" aria-live="polite"></div>
+            </aside>
+            <section class="panel chat-thread" aria-label="对话记录">
+              <div id="chat-thread-empty" class="chat-bot-stage"></div>
+              <div id="chat-thread-active" class="chat-thread-inner" hidden>
+                <div class="chat-thread-header">
+                  <div class="chat-peer-info">
+                    <button type="button" id="chat-mobile-back" class="btn btn-ghost btn-xs mobile-only">← 会话</button>
+                    <span id="chat-peer-avatar" class="avatar avatar-sm" aria-hidden="true"></span>
+                    <strong id="chat-peer-name"></strong>
+                    <span id="chat-peer-unread" class="badge-soft" hidden></span>
+                  </div>
+                  <div class="chat-header-actions">
+                    <button type="button" id="chat-reload-btn" class="btn btn-ghost btn-xs">刷新消息</button>
+                    <button type="button" id="chat-mark-read-btn" class="btn btn-secondary btn-xs">标为已读</button>
+                  </div>
+                </div>
+                <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+                <div id="chat-context-card" class="chat-context-card" hidden></div>
+                <div id="chat-icebreakers" class="chat-icebreakers" hidden aria-label="快捷破冰话术"></div>
+                <form id="chat-send-form" class="composer-form chat-composer">
+                  <label class="sr-only" for="chat-input">输入私聊消息</label>
+                  <div class="composer-box">
+                    <textarea id="chat-input" rows="2" maxlength="1000" placeholder="输入私聊内容…"></textarea>
+                    <div class="composer-footer">
+                      <div class="composer-meta-left">
+                        <span id="chat-char-count" class="char-count">0 / 1000</span>
+                        <span class="kbd-hint">Ctrl + Enter 发送</span>
+                      </div>
+                      <button type="submit" id="chat-send-btn" class="btn btn-primary btn-sm">发送消息</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 7. 消息通知（Activity Inbox） -->
+        <section id="view-notifications" class="view-section" hidden aria-labelledby="notifications-title">
+          <div class="space-shell">
+            <div class="toolbar-top">
+              <div class="toolbar-title-group">
+                <h1 id="notifications-title" class="page-title">消息通知</h1>
+                <span id="notif-summary" class="muted mono"></span>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" id="notif-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+                <button type="button" id="notif-read-all-btn" class="btn btn-secondary btn-sm">全部标为已读</button>
+              </div>
+            </div>
+            <div class="notif-filter-bar">
+              <div id="notif-filter-group" class="sort-group" role="group" aria-label="通知筛选">
+                <button type="button" class="sort-btn notif-filter-btn is-active" data-notif-filter="all">全部通知</button>
+                <button type="button" class="sort-btn notif-filter-btn" data-notif-filter="unread">仅看未读</button>
+              </div>
+            </div>
+            <div id="notif-list" class="notif-list" aria-live="polite"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>网易影核 NetVios · 游戏广场</span>
+        <button id="reset-button" type="button">重置数据</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav" aria-label="移动端主导航">
+    <button type="button" class="mobile-tab-btn" data-view="lobby" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      <span>大厅</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="forum">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>论坛</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="following">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+      </svg>
+      <span>关注</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="bookmarks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>收藏</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+        <polyline points="22,6 12,13 2,6"/>
+      </svg>
+      <span>私聊</span>
+      <span id="mobile-chat-badge" class="badge mobile-tab-badge" hidden>0</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      <span>通知</span>
+      <span id="mobile-notif-badge" class="badge mobile-tab-badge" hidden>0</span>
+    </button>
+  </nav>
+
+  <button type="button" id="vios-launch" aria-haspopup="dialog" aria-controls="vios-modal" aria-label="打开小核助手" title="问问小核"></button>
+  <div id="vios-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vios-heading" hidden>
+    <section class="modal-card vios-panel">
+      <header class="vios-top">
+        <div id="vios-avatar" aria-hidden="true"></div>
+        <div class="vios-top-meta">
+          <h2 id="vios-heading">小核助手</h2>
+        </div>
+        <div class="vios-top-actions">
+          <button type="button" id="vios-reset-btn" class="vios-reset-btn" title="清空当前会话与上下文">新对话</button>
+          <button type="button" class="icon-close" data-close-modal="vios-modal" aria-label="关闭助手">×</button>
+        </div>
+      </header>
+      <div id="vios-context-bar" class="vios-context-bar" hidden aria-live="polite"></div>
+      <div id="vios-log" role="log" aria-live="polite" aria-label="对话记录" tabindex="0"></div>
+      <div id="vios-suggestions" aria-label="常用问题"></div>
+      <form id="vios-form">
+        <input id="vios-question" type="text" aria-label="问问小核" maxlength="160" autocomplete="off" placeholder="试试「星轨远征有攻略吗」">
+        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- 登录 / 注册弹窗（含小核 Vios 交互吉祥物） -->
+  <div id="auth-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card modal-auth">
+      <div class="modal-header">
+        <div>
+          <h2 id="auth-modal-title">加入影核 · 游戏广场</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="auth-modal" aria-label="关闭">×</button>
+      </div>
+
+      <!-- 原创 VR 吉祥物互动舞台 -->
+      <div id="auth-mascot-stage" class="mascot-auth-stage" data-mood="idle">
+        <div id="auth-mascot-slot" class="mascot-slot" aria-hidden="true"></div>
+        <div class="mascot-speech-wrap">
+          <span class="mascot-name-tag">小核 · 社区助手</span>
+          <p id="auth-mascot-bubble" class="mascot-bubble">欢迎回来，继续上次的讨论吧。</p>
+        </div>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="tab-btn is-active" data-auth-tab="login">登录</button>
+        <button type="button" class="tab-btn" data-auth-tab="register">注册新账户</button>
+      </div>
+      <p id="auth-error" class="form-error" role="alert" hidden></p>
+
+      <form id="login-form" class="stack-form">
+        <div class="field">
+          <label for="login-username">用户名</label>
+          <input id="login-username" type="text" autocomplete="username" placeholder="3–20 位英文字母、数字或下划线" required>
+        </div>
+        <div class="field">
+          <label for="login-password">密码</label>
+          <div class="password-field-wrap">
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="8–64 位密码" required>
+            <button type="button" class="pwd-toggle-btn" data-pwd-target="login-password" aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+        </div>
+        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">立即登录</button>
+      </form>
+
+      <form id="register-form" class="stack-form" hidden>
+        <div class="field">
+          <label for="reg-username">用户名</label>
+          <input id="reg-username" type="text" autocomplete="username" placeholder="3–20 位英文字母、数字或下划线" required>
+        </div>
+        <div class="field">
+          <label for="reg-nickname">昵称 <span id="reg-nickname-count" class="char-count">0 / 30</span></label>
+          <input id="reg-nickname" type="text" maxlength="30" placeholder="1–30 个字符，展示给其他玩家" required>
+        </div>
+        <div class="field">
+          <label for="reg-password">密码</label>
+          <div class="password-field-wrap">
+            <input id="reg-password" type="password" autocomplete="new-password" placeholder="8–64 个字符" required>
+            <button type="button" class="pwd-toggle-btn" data-pwd-target="reg-password" aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+        </div>
+
+        <!-- 实时规则检查清单 -->
+        <ul id="reg-checklist" class="reg-checklist" aria-label="注册规则检查清单">
+          <li data-rule="username"><span class="rule-check-dot" aria-hidden="true"></span><span>用户名 3–20 位英文字母、数字或下划线</span></li>
+          <li data-rule="nickname"><span class="rule-check-dot" aria-hidden="true"></span><span>昵称 1–30 个字符</span></li>
+          <li data-rule="password"><span class="rule-check-dot" aria-hidden="true"></span><span>密码 8–64 个字符</span></li>
+        </ul>
+
+        <!-- 密码强度可视化（纯建议，不改变契约） -->
+        <div id="reg-strength-box" class="strength-box">
+          <div class="strength-header">
+            <span>密码强度参考</span>
+            <strong id="reg-strength-label" class="strength-label">待输入</strong>
+          </div>
+          <div class="strength-bars" id="reg-strength-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <p id="reg-strength-tip" class="strength-tip">可混用字母、数字和符号。</p>
+        </div>
+
+        <button type="submit" id="register-submit-btn" class="btn btn-primary btn-block">注册并登录</button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- 个人中心（资料与安全设置 + 游戏偏好）弹窗 -->
+  <div id="profile-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="profile-modal-title">个人中心</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="profile-modal" aria-label="关闭">×</button>
+      </div>
+
+      <div class="profile-hero-card">
+        <span id="profile-avatar" class="avatar avatar-lg" aria-hidden="true"></span>
+        <div class="profile-hero-text">
+          <div id="profile-hero-name" class="profile-hero-name"></div>
+          <div id="profile-meta" class="profile-meta mono"></div>
+        </div>
+      </div>
+
+      <p id="profile-error" class="form-error" role="alert" hidden></p>
+
+      <div class="profile-section-card">
+        <form id="nickname-form" class="stack-form">
+          <h3>基础资料</h3>
+          <div class="field">
+            <label for="profile-nickname">社区昵称 <span id="profile-nickname-count" class="char-count">0 / 30</span></label>
+            <input id="profile-nickname" type="text" maxlength="30" required>
+          </div>
+          <button type="submit" id="nickname-submit-btn" class="btn btn-secondary">保存昵称</button>
+        </form>
+      </div>
+
+      <div class="profile-section-card" style="margin-top: 10px;">
+        <h3 style="margin: 0 0 6px; font-size: 14.5px;">我常玩的游戏</h3>
+        <p class="small-note" style="margin: 0 0 10px;">点选常玩游戏，大厅与空状态将优先为你呈现相关讨论。</p>
+        <div id="profile-pref-games" class="pref-games-chips"></div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="profile-section-card">
+        <form id="password-form" class="stack-form">
+          <h3>修改密码</h3>
+          <p class="security-callout">修改密码后，当前账户的全部登录态都会失效，需要使用新密码重新登录。</p>
+          <div class="field">
+            <label for="old-password">当前密码</label>
+            <div class="password-field-wrap">
+              <input id="old-password" type="password" autocomplete="current-password" required>
+              <button type="button" class="pwd-toggle-btn" data-pwd-target="old-password" aria-label="显示密码" aria-pressed="false">显示</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="new-password">新密码（8–64 位）</label>
+            <div class="password-field-wrap">
+              <input id="new-password" type="password" autocomplete="new-password" required>
+              <button type="button" class="pwd-toggle-btn" data-pwd-target="new-password" aria-label="显示密码" aria-pressed="false">显示</button>
+            </div>
+          </div>
+          <button type="submit" id="password-submit-btn" class="btn btn-outline">确认修改密码</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发帖 / 编辑帖子弹窗（实时预览 + 草稿恢复 + 模板 + 智能建议） -->
+  <div id="post-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="post-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="post-modal-title">发布新帖</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="post-modal" aria-label="关闭">×</button>
+      </div>
+
+      <!-- 草稿恢复提示条 -->
+      <div id="post-draft-banner" class="draft-banner" hidden>
+        <span id="post-draft-text">检测到上次未发布的草稿</span>
+        <div class="action-group">
+          <button type="button" id="restore-draft-btn" class="btn btn-emerald btn-xs">恢复草稿</button>
+          <button type="button" id="discard-draft-btn" class="btn btn-ghost btn-xs">丢弃</button>
+        </div>
+      </div>
+
+      <p id="post-form-error" class="form-error" role="alert" hidden></p>
+      <form id="post-form" class="stack-form">
+        <div id="post-location-fields" class="two-col">
+          <div class="field">
+            <label for="post-game-select">所属游戏</label>
+            <select id="post-game-select" required>
+              <option value="">请选择游戏</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="post-board-select">所属版块</label>
+            <select id="post-board-select" required>
+              <option value="">请选择版块</option>
+            </select>
+          </div>
+        </div>
+        <div id="post-fixed-meta" class="fixed-meta" hidden></div>
+
+        <div class="field">
+          <label for="post-title-input">帖子标题 <span id="post-title-count" class="char-count">0 / 80</span></label>
+          <input id="post-title-input" type="text" maxlength="80" placeholder="例如：峡谷竞技场今晚八点开黑，缺一位" required>
+        </div>
+
+        <!-- 本地结构化规则发帖建议 -->
+        <div id="post-suggestion-box" class="suggestion-box" hidden>
+          <div class="suggestion-main">
+            <div>
+              <strong id="post-suggestion-title"></strong>
+              <p id="post-suggestion-reason" class="small-note"></p>
+              <p id="post-suggestion-conflict" class="conflict-note" hidden></p>
+            </div>
+            <button type="button" id="apply-suggestion-btn" class="btn btn-emerald btn-xs">采用建议</button>
+          </div>
+        </div>
+
+        <!-- 快捷模板 & 预览切换栏 -->
+        <div class="editor-tools-row">
+          <div id="post-template-bar" class="template-chips" aria-label="快捷正文模板">
+            <span class="muted" style="font-size:12px;">快捷模板：</span>
+            <button type="button" class="template-chip-btn" data-template="squad">🎯 组队招募</button>
+            <button type="button" class="template-chip-btn" data-template="guide">📘 攻略分享</button>
+            <button type="button" class="template-chip-btn" data-template="help">🛠️ 问题求助</button>
+          </div>
+          <div class="sort-group editor-mode-tabs" role="tablist" aria-label="编辑器视图切换">
+            <button type="button" class="sort-btn editor-mode-btn is-active" data-editor-mode="write" role="tab" aria-selected="true">编辑</button>
+            <button type="button" class="sort-btn editor-mode-btn" data-editor-mode="preview" role="tab" aria-selected="false">实时预览</button>
+          </div>
+        </div>
+
+        <div id="post-write-pane" class="field">
+          <label for="post-content-input">正文内容 <span id="post-content-count" class="char-count">0 / 3000</span></label>
+          <textarea id="post-content-input" rows="6" maxlength="3000" placeholder="详细说明玩法心得、遇到的问题或组队信息…" required></textarea>
+        </div>
+
+        <div id="post-preview-pane" class="post-preview-pane" hidden aria-live="polite"></div>
+
+        <div class="modal-footer">
+          <span id="post-autosave-hint" class="muted" style="font-size:12px;margin-right:auto;"></span>
+          <button type="button" class="btn btn-ghost" data-close-modal="post-modal">取消</button>
+          <button type="submit" id="post-submit-btn" class="btn btn-primary">发布帖子</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 通用二次确认弹窗 -->
+  <div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-title">请确认操作</h2>
+        <button type="button" class="icon-close" data-close-modal="confirm-modal" aria-label="关闭">×</button>
+      </div>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="confirm-modal">取消</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 创新交互 1：Ctrl+K 全局极速命令面板 -->
+  <div id="cmd-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="cmd-modal-title">
+    <div class="modal-card modal-cmd">
+      <h2 id="cmd-modal-title" class="sr-only">全局极速命令面板</h2>
+      <div class="cmd-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="cmd-search-input" type="text" placeholder="搜索游戏、版块、快捷指令或页面（↑↓ 移动，Enter 直达）…" autocomplete="off">
+        <button type="button" class="icon-close" data-close-modal="cmd-modal" aria-label="关闭">×</button>
+      </div>
+      <div id="cmd-results" class="cmd-results" role="listbox" aria-label="命令建议列表"></div>
+      <div class="cmd-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 执行</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 创新交互 2：「今晚玩什么」VR 命运抽卡轮盘 -->
+  <div id="picker-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="picker-modal-title">
+    <div class="modal-card modal-picker">
+      <div class="modal-header">
+        <div>
+          <h2 id="picker-modal-title">今晚玩什么</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="picker-modal" aria-label="关闭">×</button>
+      </div>
+      <div id="picker-stage" class="picker-stage">
+        <div id="picker-mascot-slot" class="picker-mascot-slot" aria-hidden="true"></div>
+        <div id="picker-reel" class="picker-reel"></div>
+      </div>
+      <div id="picker-result-actions" class="picker-result-actions" hidden></div>
+      <div class="modal-footer picker-footer">
+        <div class="picker-scope-wrap">
+          <label id="picker-pref-toggle" class="picker-pref-toggle" hidden>
+            <input type="checkbox" id="picker-only-pref">
+            <span id="picker-pref-label">仅从我常玩的游戏里抽</span>
+          </label>
+        </div>
+        <button type="button" id="picker-spin-btn" class="btn btn-primary">开始抽卡</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

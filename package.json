@@ -1,0 +1,12 @@
+{
+  "name": "game-forum-aicoding",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game lobby starter for the forum AI Coding assessment",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node main.js",
+    "dev": "node --watch main.js",
+    "test:sample": "python sample_testcases/run_sample_testcases.py"
+  }
+}
