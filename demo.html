@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>社区精选 · NetVios 游戏广场线上体验服</title>
+<link rel="icon" href="./assets/brand-mark.svg">
+<style>
+:root{color-scheme:dark;--line:#283443;--secondary:#a4b5c9;--blue:#77dcff}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0e15;color:#f3f7fe;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main,nav{width:min(1120px,92%);margin:auto}
+header{border-bottom:1px solid var(--line);background:#0d131d}
+nav,.session,.links,.row,form,.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{min-height:72px;justify-content:space-between;padding:12px 0}
+.logo{font-weight:760;font-size:17px;display:flex;align-items:center;gap:10px}
+.logo span{color:var(--blue);font-weight:500;font-size:13px}
+main{padding:34px 0 70px}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:.01em}
+h2{font-size:20px;margin:32px 0 12px}
+small,.caption{font-size:13px;color:var(--secondary)}
+button,.action,input{font:inherit;font-size:14px;color:inherit;border:1px solid #314257;background:#182334;padding:9px 16px;border-radius:9px}
+button,.action{cursor:pointer;font-weight:600}
+button:hover,.action:hover{background:#223851}
+.primary{color:#041620;background:var(--blue);border-color:transparent}
+.primary:hover{background:#bbf1ff}
+button:disabled{opacity:.6}
+input{background:#0c121b;min-width:0;width:190px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.top{justify-content:space-between;gap:20px;margin-bottom:24px}
+.links a{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tile{border:1px solid var(--line);background:#121a26;overflow:hidden;border-radius:14px}
+.tile:hover{border-color:var(--blue)}
+.tile img{width:100%;aspect-ratio:2.3;display:block;object-fit:cover}
+.tile div{padding:15px 18px 19px}
+.tile h3{font-size:17px;margin-top:5px}
+.tile small{color:var(--blue)}
+.box{padding:18px;border:1px solid var(--line);border-radius:12px;background:#111923;margin:16px 0}
+form{margin:10px 0}
+.row{min-height:64px;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.row>div{min-width:0;overflow-wrap:anywhere}
+.row button{flex-shrink:0;padding:7px 12px}
+.row:last-child{border:0}
+.row a:hover{color:var(--blue)}
+.row small{display:block}
+#notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#c5f3ff;color:#082033;padding:12px 18px;border-radius:10px;z-index:2}
+#notice:empty,[hidden]{display:none!important}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.tile{display:grid;grid-template-columns:31% 1fr}.tile img{height:100%;aspect-ratio:auto}.tile h3{font-size:15px}.tile div{padding:12px}input{width:100%}main{padding-top:22px}.links{font-size:14px}}
+</style>
+<script src="./src/demo-runtime.js"></script>
+</head>
+<body data-demo-page="curation">
+<header><nav><a class="logo" href="./#lobby"><img src="./assets/brand-mark.svg" width="36" alt="">游戏广场 <span>线上体验服</span></a>
+<div class="session"><span id="identity"></span><button id="logout" hidden>退出</button><a class="action primary" href="./#forum?sort=latest">进入玩家论坛 ↗</a></div></nav></header>
+<main>
+<div class="top"><div><h1>社区精选</h1><p class="caption" id="meta"></p></div>
+<div class="links"><a href="./#following">我的关注</a><a href="./#bookmarks">我的收藏</a><a href="./#chats">私聊</a><a href="./#notifications">通知</a></div></div>
+<div class="grid" id="picks"></div>
+<section id="entry" class="box">
+<strong>登录体验账号</strong>
+<form id="auth"><input id="name" required autocomplete="username" placeholder="用户名" aria-label="用户名">
+<input type="password" id="pass" required autocomplete="current-password" placeholder="初始密码" aria-label="密码">
+<button class="primary">登录</button></form>
+<p class="caption">快捷体验密码统一为 <code>demo123456</code>，或点击下方按钮一键切换角色：</p><div class="links" style="margin-top:10px" id="quick-switch"></div>
+</section>
+<p class="caption" id="scope"></p>
+<section id="staff" hidden><h2>成员权限</h2><p class="caption">社区编辑可以推荐和撤下精选。管理员身份固定，普通玩家与编辑之间的变更立即生效。</p><div id="members"></div></section>
+<section id="curate" hidden><h2>管理精选</h2><p class="caption">最新推荐排在最前。论坛原有的热门排序和最新排序保持不变。</p><div id="posts"></div></section>
+<p class="box caption">本页为 GitHub Pages 纯前端交互体验服，运行真实论坛核心业务逻辑并将状态保存在当前浏览器本地存储中（支持随时重置）。</p>
+</main>
+<div id="notice" role="status"></div>
+<script>
+const el = id=>document.getElementById(id);
+const key="game_forum_session_token";
+const labels={player:"玩家",editor:"社区编辑",admin:"管理员",guest:"访客"};
+let timer;
+function message(text){
+  el("notice").textContent=text;
+  clearTimeout(timer);
+  timer=setTimeout(()=>el("notice").textContent="",3800);
+}
+function node(tag,text,cls){
+  const item=document.createElement(tag); if(cls)item.className=cls;
+  if(text!=null)item.textContent=text;return item;
+}
+async function api(route,method="GET",body){
+  const headers={"Content-Type":"application/json"};
+  const token=sessionStorage.getItem(key);
+  if(token)headers.Authorization="Bearer "+token;
+  const data=await (await fetch("./api/"+route,{method,headers,body:JSON.stringify(body)})).json();
+  if(!data.ok)throw new Error(({INVALID_CREDENTIALS:"用户名或密码不匹配",AUTH_REQUIRED:"请先登录",INVALID_TOKEN:"请重新登录",FORBIDDEN:"当前身份无权执行此操作",NOT_FOUND:"帖子或用户不存在"})[data.error]||"操作失败，请刷新重试");
+  return data;
+}
+function postLink(p){
+  const a=node("a",p.title);a.href="./#post/"+p.id;return a;
+}
+function row(title,meta,action){
+  const r=node("div",null,"row"),left=node("div");
+  left.append(title,node("small",meta)); r.append(left);if(action)r.append(action);return r;
+}
+function toggle(label,route,body,outcome){
+  const button=node("button",label);
+  button.onclick=async()=>{
+    button.disabled=true;
+    try{await api("demo/"+route,"PATCH",body);await refresh();message(outcome);}
+    catch(error){message(error.message);await refresh().catch(()=>{});}
+    finally{button.disabled=false;}
+  };
+  return button;
+}
+let seq=0;
+async function refresh(){
+  const request=++seq;
+  const data=await api("demo");
+  if(request!==seq)return;
+  const {role,nickname,totals,users,posts,picks}=data;
+  const guest=role==="guest";
+  if(guest)sessionStorage.removeItem(key);
+  el("entry").hidden=!guest;el("logout").hidden=guest;
+  el("identity").textContent=guest?"访客":nickname+" · "+labels[role];
+  el("meta").textContent=totals.users+" 位玩家  /  "+totals.posts+" 条讨论  /  "+totals.comments+" 条评论";
+  el("scope").textContent=guest?"":(role==="player"?"可发帖、参与讨论、关注收藏和私聊。":"管理操作仅影响本地体验服。")+"  点击上方链接可返回社区。";
+  const statusLabels={open:"招募中",full:"已满员",closed:"已结束"};
+  el("picks").replaceChildren(...picks.map(p=>{
+    const a=node("a",null,"tile"),image=node("img"),info=node("div");
+    a.href="./#post/"+p.id;image.alt="";image.src="./assets/covers/game-"+p.gameId+".jpg";
+    const meta=p.game+"  /  "+p.board+(p.recruitStatus?"  ·  "+(statusLabels[p.recruitStatus]||p.recruitStatus):"")+"  ·  "+(p.commentCount||0)+" 评论";
+    info.append(node("small",meta),node("h3",p.title));
+    a.append(image,info);return a;
+  }));
+  if(!picks.length)el("picks").append(node("p","暂时没有精选，去论坛看看新帖子吧。"));
+  el("staff").hidden=!users;el("curate").hidden=!posts;
+  el("members").replaceChildren(...(users||[]).map(u=>{
+    const editor=u.role==="editor",next=editor?"player":"editor";
+    return row(node("strong",u.nickname),"@"+u.username+"  ·  "+labels[u.role],
+      u.role==="admin"?null:toggle(editor?"撤销编辑":"设为编辑","role",{id:u.id,role:next},u.nickname+" 已设为"+labels[next]));
+  }));
+  el("posts").replaceChildren(...(posts||[]).map(p=>row(postLink(p),p.author+"  ·  "+p.game+"  ·  "+p.board+(p.recruitStatus?" · "+(statusLabels[p.recruitStatus]||p.recruitStatus):"")+" · "+(p.commentCount||0)+" 评论",
+    toggle(p.featured?"撤下精选":"推荐到精选","featured",{id:p.id,enabled:!p.featured},p.featured?"已撤下":"已推荐"))));
+}
+el("auth").onsubmit=async e=>{
+  e.preventDefault();const btn=e.currentTarget.querySelector("button");btn.disabled=true;
+  try{
+    const result=await api("auth/login","POST",{username:el("name").value,password:el("pass").value});
+    sessionStorage.setItem(key,result.token);el("pass").value="";await refresh();
+  }catch(error){message(error.message);}finally{btn.disabled=false;}
+};
+el("logout").onclick=async()=>{
+  try{await api("auth/logout","POST",{});}catch(error){message(error.message);}
+  sessionStorage.removeItem(key);location.reload();
+};
+const quickBox = el("quick-switch");
+if (quickBox && window.__NETVIOS_DEMO__) {
+  [["momo","小满 (玩家)"],["ginkgo","银杏 (队友)"],["lan","阿岚 (社区编辑)"],["orbit","远星 (管理员)"],["newbie","初来乍到 (空状态)"]].forEach(([u, label]) => {
+    const b = node("button", label);
+    b.type = "button";
+    b.onclick = () => {
+      const r = window.__NETVIOS_DEMO__.switchUser(u);
+      if (r.ok && r.token) { sessionStorage.setItem(key, r.token); refresh(); message("已切换为 " + label); }
+    };
+    quickBox.append(b);
+  });
+}
+window.addEventListener("pageshow",()=>refresh().catch(err=>message(err.message)));
+window.addEventListener("focus",()=>refresh().catch(err=>message(err.message)));
+</script>
+</body></html>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200" fill="none">
+  <defs>
+    <radialGradient id="sGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shellGrad" x1="45" y1="26" x2="175" y2="155" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f7fbff"/>
+      <stop offset="48%" stop-color="#d7e4f4"/>
+      <stop offset="100%" stop-color="#8fa3bf"/>
+    </linearGradient>
+    <linearGradient id="visorGrad" x1="60" y1="62" x2="160" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#071629"/>
+      <stop offset="55%" stop-color="#0d2440"/>
+      <stop offset="100%" stop-color="#06101e"/>
+    </linearGradient>
+    <linearGradient id="neonCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7ef7ff"/>
+      <stop offset="55%" stop-color="#00d8ff"/>
+      <stop offset="100%" stop-color="#0070d1"/>
+    </linearGradient>
+    <linearGradient id="suitGrad" x1="80" y1="132" x2="140" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1d2738"/>
+      <stop offset="100%" stop-color="#0c111b"/>
+    </linearGradient>
+    <filter id="cyanBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <ellipse cx="110" cy="182" rx="64" ry="12" fill="url(#sGlow)"/>
+  <ellipse cx="110" cy="40" rx="46" ry="11" transform="rotate(-8 110 40)" stroke="url(#neonCyan)" stroke-width="2.4" stroke-opacity="0.72"/>
+  <path d="M74 142C74 132 88 128 110 128C132 128 146 132 146 142L152 170C152 177 136 182 110 182C84 182 68 177 68 170L74 142Z" fill="url(#suitGrad)" stroke="rgba(126,247,255,0.28)" stroke-width="1.5"/>
+  <polygon points="110,145 102,158 118,158" fill="#00e5ff" filter="url(#cyanBlur)" opacity="0.9"/>
+  <rect x="44" y="76" width="14" height="32" rx="7" fill="#182233" stroke="#00d8ff" stroke-width="1.6"/>
+  <rect x="162" y="76" width="14" height="32" rx="7" fill="#182233" stroke="#ff4d7d" stroke-width="1.6"/>
+  <rect x="54" y="42" width="112" height="92" rx="44" fill="url(#shellGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+  <path d="M74 52C92 44 128 44 146 52" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+  <rect x="65" y="64" width="90" height="54" rx="22" fill="url(#visorGrad)" stroke="#00c8ff" stroke-width="2" stroke-opacity="0.65"/>
+  <path d="M78 70L106 70L90 112L74 112Z" fill="#ffffff" opacity="0.07"/>
+  <g filter="url(#cyanBlur)">
+    <rect x="82" y="81" width="16" height="20" rx="8" fill="#00f0ff"/>
+    <rect x="122" y="81" width="16" height="20" rx="8" fill="#00f0ff"/>
+    <circle cx="87" cy="86" r="2.6" fill="#ffffff"/>
+    <circle cx="127" cy="86" r="2.6" fill="#ffffff"/>
+    <path d="M101 106Q110 112 119 106" stroke="#6ef7ff" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="61" cy="150" rx="14" ry="12" fill="url(#shellGrad)" stroke="#00d8ff" stroke-width="1.6"/>
+  <ellipse cx="159" cy="150" rx="14" ry="12" fill="url(#shellGrad)" stroke="#ff4d7d" stroke-width="1.6"/>
+</svg>
