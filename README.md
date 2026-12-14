@@ -14,7 +14,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-e17055" alt="PolyForm Noncommercial 1.0.0" /></a>
 </p>
 
-> **🌐 线上体验服（免部署直达）**：已预置 **12 位玩家、36 篇全游戏/全版块讨论（含招募中 / 已满员 / 已结束状态）、114 条多层评论、18 条私聊与 6 条精选**，支持顶部一键切换身份（组队楼主 / 开黑队友 / 社区编辑 / 管理员 / 空状态新手 / 游客）与小核多轮助手实时交互。[立即打开在线体验](https://nickhuuu.github.io/netvios-vr-game-center/) · [社区精选与权限页](https://nickhuuu.github.io/netvios-vr-game-center/demo.html)
+> **🌐 线上静态预览版（免部署体验）**：运行于 GitHub Pages 浏览器本地环境，预置 **12 位玩家、36 篇全游戏/全版块讨论（含招募中 / 已满员 / 已结束状态）、114 条多层评论与 18 条私聊** 模拟数据，支持在「小满（楼主） / 银杏（队友） / 初来乍到（空状态） / 游客视角」间一键切换体验跨账号互动与小核多轮助手。**仅供交互预览，不代表实际部署与服务端持久化效果**；本地按下方指引运行 `node main.js` 为标准空库正式服务。[立即打开在线预览](https://nickhuuu.github.io/netvios-vr-game-center/)
 
 本地运行同样 **无需 `npm install`、无需配置数据库、无需外部 API Key**，克隆仓库后一条命令即可在本机启动并完整体验。
 
