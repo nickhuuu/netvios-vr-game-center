@@ -5638,18 +5638,6 @@ body.has-gh-demo-bar .site-header {
   line-height: 1.6;
   color: #dc2626;
 }
-.gh-star-hint {
-  margin: 15px 0 0;
-  padding: 10px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-align: center;
-  color: #475569;
-}
 .gh-disclaimer-actions {
   display: flex;
   flex-wrap: wrap;

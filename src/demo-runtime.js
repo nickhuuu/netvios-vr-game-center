@@ -372,7 +372,6 @@
           '<p class="gh-disclaimer-msg">完整版部署请见 GitHub（运行 <code>node main.js</code> 为标准空库启动、无切号条，支持全量 305 次请求契约测试）。</p>' +
           '<p class="gh-disclaimer-msg">可通过顶部体验条在「小满 / 银杏 / 初来乍到 / 游客」间一键切换，体验发帖回帖、私聊自动已读、招募状态与小核多轮助手。</p>' +
           '<p class="gh-disclaimer-warn">预览效果不代表实际部署与最终品质！</p>' +
-          '<p class="gh-star-hint">如果认可本项目，欢迎前往 GitHub 主页点亮 Star ⭐</p>' +
           '<div class="gh-disclaimer-actions">' +
             '<a href="https://github.com/nickhuuu/netvios-vr-game-center" target="_blank" rel="noreferrer" class="gh-btn-github">查看 GitHub 完整版</a>' +
             '<button type="button" class="gh-disclaimer-confirm" id="gh-disclaimer-confirm">我知道了</button>' +
