@@ -5367,7 +5367,7 @@ img {
 }
 
 
-/* === GitHub Pages Online Demo Persona Bar === */
+/* === GitHub Pages Online Preview Bar & Disclaimer Modal === */
 .gh-demo-bar {
   position: sticky;
   top: 0;
@@ -5443,7 +5443,7 @@ img {
   gap: 6px;
   flex-shrink: 0;
 }
-.gh-demo-link {
+.gh-demo-info {
   color: #7dd3fc;
   border-color: rgba(125, 211, 252, 0.38);
 }
@@ -5458,6 +5458,122 @@ body.has-gh-demo-bar .site-rail {
 body.has-gh-demo-bar .site-header {
   top: 41px;
 }
+
+.gh-disclaimer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(5, 9, 17, 0.76);
+  backdrop-filter: blur(8px);
+}
+.gh-disclaimer-backdrop[hidden] {
+  display: none !important;
+}
+.gh-disclaimer-card {
+  width: min(500px, 100%);
+  background: linear-gradient(180deg, #131c2b 0%, #0d1420 100%);
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+  padding: 22px 24px;
+  color: #e2e8f0;
+}
+.gh-disclaimer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.gh-disclaimer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.gh-disclaimer-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: #f8fafc;
+}
+.gh-disclaimer-close {
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.65);
+  color: #cbd5e1;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.gh-disclaimer-close:hover {
+  color: #ffffff;
+  border-color: rgba(125, 211, 252, 0.6);
+}
+.gh-disclaimer-alert {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  color: #fde68a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.gh-disclaimer-list {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+.gh-disclaimer-list li + li {
+  margin-top: 6px;
+}
+.gh-disclaimer-list strong {
+  color: #f8fafc;
+}
+.gh-disclaimer-list code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #93c5fd;
+}
+.gh-disclaimer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.gh-disclaimer-confirm {
+  border: none;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #031521;
+  background: linear-gradient(135deg, #38bdf8, #06b6d4);
+  cursor: pointer;
+}
+.gh-disclaimer-confirm:hover {
+  filter: brightness(1.08);
+}
+
 @media (max-width: 960px) {
   .gh-demo-bar {
     padding: 6px 10px;
@@ -5465,5 +5581,8 @@ body.has-gh-demo-bar .site-header {
   }
   .gh-demo-tag span.gh-demo-sub {
     display: none;
+  }
+  .gh-disclaimer-card {
+    padding: 18px;
   }
 }
