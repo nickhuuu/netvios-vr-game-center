@@ -2,12 +2,21 @@
 
 > 面向主机与 VR 社区玩家的零依赖全栈游戏社区工作台：覆盖 **游戏大厅发现 → 分版讨论与组队招募 → 多层跟帖互动 → 关注/收藏沉淀 → 私聊与消息通知 → 小核本地多轮智能助手** 完整闭环。
 
-![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)
-![Dependencies](https://img.shields.io/badge/Dependencies-0%20External-00b894)
-![Frontend](https://img.shields.io/badge/Frontend-Vanilla%20JS%20%2F%20CSS-f7df1e?logo=javascript&logoColor=black)
-![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-e17055)
+<p align="center">
+  <a href="https://nickhuuu.github.io/netvios-vr-game-center/"><img src="docs/assets/btn-demo.svg" width="224" height="54" alt="在线体验 Demo" /></a>
+</p>
 
-**无需 `npm install`、无需配置数据库、无需外部 API Key**，克隆仓库后一条命令即可在本机启动并完整体验。
+<p align="center">
+  <a href="https://nickhuuu.github.io/netvios-vr-game-center/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2563EB?logo=githubpages&logoColor=white" alt="Live Frontend Demo" /></a>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/Dependencies-0%20External-00b894" alt="0 External Dependencies" />
+  <img src="https://img.shields.io/badge/Frontend-Vanilla%20JS%20%2F%20CSS-f7df1e?logo=javascript&logoColor=black" alt="Vanilla JS / CSS" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-e17055" alt="PolyForm Noncommercial 1.0.0" /></a>
+</p>
+
+> **🌐 线上体验服（免部署直达）**：已预置 **12 位玩家、36 篇全游戏/全版块讨论（含招募中 / 已满员 / 已结束状态）、114 条多层评论、18 条私聊与 6 条精选**，支持顶部一键切换身份（组队楼主 / 开黑队友 / 社区编辑 / 管理员 / 空状态新手 / 游客）与小核多轮助手实时交互。[立即打开在线体验](https://nickhuuu.github.io/netvios-vr-game-center/) · [社区精选与权限页](https://nickhuuu.github.io/netvios-vr-game-center/demo.html)
+
+本地运行同样 **无需 `npm install`、无需配置数据库、无需外部 API Key**，克隆仓库后一条命令即可在本机启动并完整体验。
 
 ---
 
