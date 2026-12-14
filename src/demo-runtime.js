@@ -5,7 +5,7 @@
   const STORAGE_STATE_KEY = "netvios_gh_pages_state_v3";
   const STORAGE_TOKEN_KEY = "game_forum_session_token";
   const STORAGE_BOOTED_KEY = "netvios_gh_pages_booted_v3";
-  const STORAGE_NOTICE_SEEN_KEY = "netvios_gh_pages_notice_seen_v3";
+  const STORAGE_NOTICE_SEEN_KEY = "netvios_gh_pages_notice_seen_v4";
   const DEMO_DEFAULT_PASSWORD = "demo123456";
 
   // --- Lightweight synchronous browser shim for node:crypto & Buffer used by src/forum.js ---
@@ -346,22 +346,39 @@
 
     backdrop.innerHTML =
       '<div class="gh-disclaimer-card">' +
+        '<div class="gh-hazard-stripe" aria-hidden="true"></div>' +
         '<div class="gh-disclaimer-head">' +
-          '<div>' +
-            '<div class="gh-disclaimer-badge">GitHub Pages · 纯前端静态体验版</div>' +
-            '<h2 id="gh-disclaimer-title" class="gh-disclaimer-title">线上预览说明（不代表实际部署效果）</h2>' +
+          '<div class="gh-rivet-row" aria-hidden="true">' +
+            '<span class="gh-rivet"></span>' +
+            '<span class="gh-wip-tag"><span class="gh-wip-dot"></span>UNDER CONSTRUCTION · PREVIEW</span>' +
+            '<span class="gh-rivet"></span>' +
           '</div>' +
-          '<button type="button" class="gh-disclaimer-close" id="gh-disclaimer-close" aria-label="关闭说明">×</button>' +
+          '<div class="gh-led-board">' +
+            '<span class="gh-warn-badge" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">' +
+                '<path d="M12 3.2 21.5 19.5a1 1 0 0 1-.86 1.5H3.36a1 1 0 0 1-.86-1.5L12 3.2Z" stroke-linejoin="round" />' +
+                '<path d="M12 9.5v4.8" stroke-linecap="round" />' +
+                '<circle cx="12" cy="17.2" r="1.15" fill="currentColor" stroke="none" />' +
+              '</svg>' +
+            '</span>' +
+            '<div class="gh-led-title-wrap">' +
+              '<h2 id="gh-disclaimer-title" class="gh-led-title">功能预览模式</h2>' +
+              '<div class="gh-led-sub">CAUTION // FRONTEND INTERACTION ONLY</div>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
-        '<p class="gh-disclaimer-alert"><strong>提示：</strong>本页为免后端的静态演示环境，所有内容均为预置模拟数据且仅存于当前浏览器本地存储，<strong>不代表生产部署与真实服务端运行形态</strong>。</p>' +
-        '<ul class="gh-disclaimer-list">' +
-          '<li><strong>与正式主程序的区别</strong>：本地克隆仓库运行 <code>node main.js</code> 启动的正式服务为<strong>空库启动</strong>、无预设数据与顶部切号条，支持全量 305 次请求自动化契约评测。</li>' +
-          '<li><strong>本页可真实体验的能力</strong>：发帖/编辑/删除、组队招募状态切换（招募中/已满员/已结束）、多层回复与级联删评、关注/收藏、跨账号私聊与通知去重、以及「小核」本地多轮助手。</li>' +
-          '<li><strong>快捷体验建议</strong>：可通过顶部体验条在「小满（楼主）」「银杏（队友）」「初来乍到（空状态）」「游客视角」间一键切换，直观验证跨账号互动与对象归属权限。</li>' +
-        '</ul>' +
-        '<div class="gh-disclaimer-foot">' +
-          '<button type="button" class="gh-disclaimer-confirm" id="gh-disclaimer-confirm">我知道了，开始体验</button>' +
+        '<div class="gh-disclaimer-body">' +
+          '<p class="gh-disclaimer-msg">当前为免后端的<strong>纯前端静态交互演示</strong>，所有帖子、评论与私聊均为预置模拟数据且仅存于当前浏览器本地存储。</p>' +
+          '<p class="gh-disclaimer-msg">完整版部署请见 GitHub（运行 <code>node main.js</code> 为标准空库启动、无切号条，支持全量 305 次请求契约测试）。</p>' +
+          '<p class="gh-disclaimer-msg">可通过顶部体验条在「小满 / 银杏 / 初来乍到 / 游客」间一键切换，体验发帖回帖、私聊自动已读、招募状态与小核多轮助手。</p>' +
+          '<p class="gh-disclaimer-warn">预览效果不代表实际部署与最终品质！</p>' +
+          '<p class="gh-star-hint">如果认可本项目，欢迎前往 GitHub 主页点亮 Star ⭐</p>' +
+          '<div class="gh-disclaimer-actions">' +
+            '<a href="https://github.com/nickhuuu/netvios-vr-game-center" target="_blank" rel="noreferrer" class="gh-btn-github">查看 GitHub 完整版</a>' +
+            '<button type="button" class="gh-disclaimer-confirm" id="gh-disclaimer-confirm">我知道了</button>' +
+          '</div>' +
         '</div>' +
+        '<div class="gh-hazard-stripe" aria-hidden="true"></div>' +
       '</div>';
 
     function closeModal() {
@@ -372,7 +389,6 @@
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeModal();
     });
-    backdrop.querySelector("#gh-disclaimer-close").addEventListener("click", closeModal);
     backdrop.querySelector("#gh-disclaimer-confirm").addEventListener("click", closeModal);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !backdrop.hidden) closeModal();
