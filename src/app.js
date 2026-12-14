@@ -4725,6 +4725,7 @@
     const peerUnread = existingChat ? existingChat.unreadCount : 0;
     els.chatPeerUnread.textContent = `未读 ${peerUnread}`;
     els.chatPeerUnread.hidden = peerUnread <= 0;
+    els.chatMarkReadBtn.hidden = peerUnread <= 0;
 
     const res = await api("GET", `/api/chats/${peerId}/messages`);
     if (reqSeq !== state.seqs.messages) return;
@@ -4735,6 +4736,39 @@
 
     state.activeChatMessages = res.messages;
     renderChatMessages();
+
+    const myId = state.user ? state.user.id : -1;
+    const hasUnreadIncoming = res.messages.some(
+      (m) => m.fromId === peerId && m.toId === myId && !m.isRead
+    );
+    if (hasUnreadIncoming || peerUnread > 0) {
+      els.chatMarkReadBtn.hidden = false;
+      const readRes = await api("POST", `/api/chats/${peerId}/read`, {});
+      if (reqSeq !== state.seqs.messages) return;
+      if (readRes.ok) {
+        for (const msg of state.activeChatMessages) {
+          if (msg.fromId === peerId && msg.toId === myId && !msg.isRead) {
+            msg.isRead = true;
+          }
+        }
+        const chatEntry = state.chats.find((c) => c.peerId === peerId);
+        if (chatEntry) {
+          chatEntry.unreadCount = 0;
+          if (chatEntry.lastMessage && chatEntry.lastMessage.fromId === peerId && chatEntry.lastMessage.toId === myId) {
+            chatEntry.lastMessage.isRead = true;
+          }
+        }
+        state.chatUnreadTotal = state.chats.reduce((sum, ch) => sum + (ch.unreadCount || 0), 0);
+        els.chatPeerUnread.hidden = true;
+        els.chatMarkReadBtn.hidden = true;
+        renderChatMessages();
+        renderChatSidebar();
+        renderHeader();
+        refreshBadges();
+      }
+    } else {
+      els.chatMarkReadBtn.hidden = true;
+    }
   }
 
   function renderChatMessages() {
