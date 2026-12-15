@@ -249,6 +249,7 @@
                   <option value="">全部游戏</option>
                 </select>
               </label>
+              <button type="button" id="nv-ext-forum-hub-btn" class="btn btn-outline btn-xs nv-ext-forum-hub-btn" hidden>游戏社区中心 ›</button>
             </div>
             <div class="toolbar-actions">
               <button type="button" id="forum-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
@@ -378,7 +379,10 @@
               <div>
                 <h1 id="following-title" class="page-title">我的关注</h1>
               </div>
-              <button type="button" id="following-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+              <div class="toolbar-actions">
+                <button type="button" id="nv-ext-open-feed-btn" class="btn btn-outline btn-sm">游戏订阅与动态 ›</button>
+                <button type="button" id="following-refresh-btn" class="btn btn-outline btn-sm">刷新</button>
+              </div>
             </div>
             <div id="following-list" class="post-list" aria-live="polite"></div>
           </div>
@@ -758,6 +762,35 @@
           <button type="submit" id="password-submit-btn" class="btn btn-outline">确认修改密码</button>
         </form>
       </div>
+
+      <hr class="divider">
+
+      <div class="profile-section-card nv-ext-profile-more" aria-label="更多个人服务">
+        <h3 class="nv-ext-section-title">更多服务</h3>
+        <div id="nv-ext-profile-links" class="nv-ext-row-list">
+          <button type="button" id="nv-ext-open-schedule-btn" class="nv-ext-row-link">
+            <span class="nv-ext-row-main">
+              <span class="nv-ext-row-label">我的日程</span>
+              <span class="nv-ext-row-desc">查看已确认与待审批的组队活动及时间冲突</span>
+            </span>
+            <span class="nv-ext-chevron" aria-hidden="true">›</span>
+          </button>
+          <button type="button" id="nv-ext-open-vr-btn" class="nv-ext-row-link">
+            <span class="nv-ext-row-main">
+              <span class="nv-ext-row-label">设备与体验</span>
+              <span class="nv-ext-row-desc">管理头显档案与玩家体验报告</span>
+            </span>
+            <span class="nv-ext-chevron" aria-hidden="true">›</span>
+          </button>
+          <button type="button" id="nv-ext-open-safety-btn" class="nv-ext-row-link">
+            <span class="nv-ext-row-main">
+              <span class="nv-ext-row-label">安全与隐私</span>
+              <span class="nv-ext-row-desc">管理屏蔽与剧透偏好、提交举报及新增隐私数据</span>
+            </span>
+            <span class="nv-ext-chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1076,6 +1109,457 @@
           </label>
         </div>
         <button type="button" id="picker-spin-btn" class="btn btn-primary">开始抽卡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round 2 增量模块 1：VR 设备档案与体验情报 -->
+  <div id="nv-ext-vr-modal" class="modal-backdrop nv-ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nv-ext-vr-title">
+    <div class="modal-card modal-wide nv-ext-dialog">
+      <div class="modal-header nv-ext-dialog-header">
+        <div>
+          <h2 id="nv-ext-vr-title" class="nv-ext-dialog-title">设备与体验</h2>
+          <p class="nv-ext-meta">所有体验信息由玩家自行填写，不构成官方兼容性或性能结论</p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="nv-ext-vr-modal" aria-label="关闭设备与体验">×</button>
+      </div>
+
+      <div class="nv-ext-scroll-body">
+        <section class="nv-ext-block" aria-labelledby="nv-ext-vr-profile-heading">
+          <div class="nv-ext-block-head">
+            <h3 id="nv-ext-vr-profile-heading" class="nv-ext-block-title">我的 VR 设备档案</h3>
+            <div class="nv-ext-head-actions">
+              <button type="button" id="nv-ext-vr-edit-toggle" class="btn btn-outline btn-xs">编辑</button>
+            </div>
+          </div>
+          <div id="nv-ext-vr-profile-summary" class="nv-ext-kv-list"></div>
+          <p id="nv-ext-vr-profile-error" class="form-error" role="alert" hidden></p>
+          <form id="nv-ext-vr-profile-form" class="nv-ext-form" hidden>
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-vr-headset">头显型号（选填）</label>
+                <input id="nv-ext-vr-headset" type="text" maxlength="60" placeholder="例如：Meta Quest 3 / PICO 4 Ultra / PS VR2">
+              </div>
+              <div class="field">
+                <label for="nv-ext-vr-conn">连接方式</label>
+                <select id="nv-ext-vr-conn">
+                  <option value="">未设置</option>
+                  <option value="standalone">一体机独立运行</option>
+                  <option value="pcvr_wireless">无线 PCVR 串流</option>
+                  <option value="pcvr_wired">有线 PCVR</option>
+                  <option value="console_vr">主机 VR</option>
+                  <option value="other">其他方式</option>
+                </select>
+              </div>
+            </div>
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-vr-posture">游玩姿势</label>
+                <select id="nv-ext-vr-posture">
+                  <option value="">未设置</option>
+                  <option value="standing">站立游玩</option>
+                  <option value="seated">坐姿游玩</option>
+                  <option value="both">站立 / 坐姿皆可</option>
+                  <option value="roomscale">房间级大空间</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="nv-ext-vr-locomotion">移动偏好</label>
+                <select id="nv-ext-vr-locomotion">
+                  <option value="">未设置</option>
+                  <option value="teleport">瞬移优先</option>
+                  <option value="smooth">平滑摇杆移动</option>
+                  <option value="hybrid">混合移动</option>
+                  <option value="no_preference">无特定偏好</option>
+                </select>
+              </div>
+            </div>
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-vr-space">游玩空间范围（选填）</label>
+                <select id="nv-ext-vr-space">
+                  <option value="">未设置</option>
+                  <option value="compact">紧凑空间（约 1.5m×1.5m）</option>
+                  <option value="medium">标准空间（约 2m×2m）</option>
+                  <option value="spacious">宽敞空间（2.5m 以上）</option>
+                  <option value="unspecified">暂不说明</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="nv-ext-vr-visibility">档案公开范围</label>
+                <select id="nv-ext-vr-visibility">
+                  <option value="private">仅自己可见（默认私有）</option>
+                  <option value="public">公开展示给其他玩家</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>舒适体验偏好（可多选，最多 6 项）</label>
+              <div id="nv-ext-vr-comfort-chips" class="nv-ext-chip-group" role="group" aria-label="舒适体验偏好"></div>
+            </div>
+            <div class="field">
+              <label for="nv-ext-vr-note">补充备注（选填，最多 200 字）</label>
+              <input id="nv-ext-vr-note" type="text" maxlength="200" placeholder="例如：习惯 5G Wi-Fi 无线串流，偏好分段转向">
+            </div>
+            <div class="nv-ext-form-actions">
+              <button type="button" id="nv-ext-vr-clear-btn" class="btn btn-ghost btn-sm">清空档案</button>
+              <button type="button" id="nv-ext-vr-cancel-edit" class="btn btn-ghost btn-sm">取消</button>
+              <button type="submit" id="nv-ext-vr-save-btn" class="btn btn-primary btn-sm">保存设备档案</button>
+            </div>
+          </form>
+        </section>
+
+        <hr class="nv-ext-sep">
+
+        <section class="nv-ext-block" aria-labelledby="nv-ext-vr-reports-heading">
+          <div class="nv-ext-block-head">
+            <div class="nv-ext-tabs" role="tablist" aria-label="体验报告范围">
+              <button type="button" class="nv-ext-tab is-active" data-vr-scope="mine" role="tab" aria-selected="true">我的体验报告</button>
+              <button type="button" class="nv-ext-tab" data-vr-scope="all" role="tab" aria-selected="false">全部玩家报告</button>
+            </div>
+            <button type="button" id="nv-ext-vr-new-report-btn" class="btn btn-primary btn-xs">新增报告</button>
+          </div>
+          <h3 id="nv-ext-vr-reports-heading" class="sr-only">玩家体验报告</h3>
+
+          <p id="nv-ext-vr-report-error" class="form-error" role="alert" hidden></p>
+          <form id="nv-ext-vr-report-form" class="nv-ext-form nv-ext-subpanel" hidden>
+            <div class="nv-ext-block-head">
+              <strong id="nv-ext-vr-report-form-title" class="nv-ext-subpanel-title">新增玩家体验报告</strong>
+              <button type="button" id="nv-ext-vr-report-cancel" class="btn btn-ghost btn-xs">收起</button>
+            </div>
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-rep-game">关联游戏</label>
+                <select id="nv-ext-rep-game" required></select>
+              </div>
+              <div class="field">
+                <label for="nv-ext-rep-headset">使用头显型号</label>
+                <input id="nv-ext-rep-headset" type="text" maxlength="60" placeholder="例如：Meta Quest 3" required>
+              </div>
+            </div>
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-rep-conn">连接方式</label>
+                <select id="nv-ext-rep-conn">
+                  <option value="standalone">一体机独立运行</option>
+                  <option value="pcvr_wireless">无线 PCVR 串流</option>
+                  <option value="pcvr_wired">有线 PCVR</option>
+                  <option value="console_vr">主机 VR</option>
+                  <option value="other">其他方式</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="nv-ext-rep-posture">游玩姿势</label>
+                <select id="nv-ext-rep-posture">
+                  <option value="standing">站立游玩</option>
+                  <option value="seated">坐姿游玩</option>
+                  <option value="both">站立 / 坐姿皆可</option>
+                  <option value="roomscale">房间级大空间</option>
+                </select>
+              </div>
+            </div>
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-rep-tags">体验标签（逗号或空格分隔，最多 6 个）</label>
+                <input id="nv-ext-rep-tags" type="text" maxlength="120" placeholder="例如：无线串流, 坐姿友好, 手柄操控">
+              </div>
+              <div class="field">
+                <label for="nv-ext-rep-post-id">关联帖子 ID（选填，须同游戏）</label>
+                <input id="nv-ext-rep-post-id" type="number" min="1" placeholder="选填，例如 1">
+              </div>
+            </div>
+            <div class="field">
+              <label for="nv-ext-rep-summary">真实游玩体验 <span id="nv-ext-rep-summary-count" class="char-count">0 / 1000</span></label>
+              <textarea id="nv-ext-rep-summary" rows="3" maxlength="1000" placeholder="记录你在这台设备上的操作手感、串流或画面感受…" required></textarea>
+            </div>
+            <div class="nv-ext-form-actions">
+              <label class="inline-check" style="margin-right:auto;">
+                <input type="checkbox" id="nv-ext-rep-spoiler">
+                <span>包含剧透内容（在体验视图中默认折叠）</span>
+              </label>
+              <button type="submit" id="nv-ext-rep-submit-btn" class="btn btn-primary btn-sm">发布体验报告</button>
+            </div>
+          </form>
+
+          <div class="nv-ext-filter-row" aria-label="体验报告筛选">
+            <select id="nv-ext-vr-filter-game" aria-label="按游戏筛选体验报告">
+              <option value="">全部游戏</option>
+            </select>
+            <input id="nv-ext-vr-filter-headset" type="search" placeholder="按设备型号筛选…" aria-label="按设备型号筛选">
+            <select id="nv-ext-vr-filter-tag" aria-label="按标签筛选体验报告">
+              <option value="">全部标签</option>
+            </select>
+            <button type="button" id="nv-ext-vr-filter-reset" class="btn btn-ghost btn-xs">重置</button>
+          </div>
+
+          <div id="nv-ext-vr-reports-list" class="nv-ext-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round 2 增量模块 2：游戏专属社区中心 -->
+  <div id="nv-ext-hub-modal" class="modal-backdrop nv-ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nv-ext-hub-title">
+    <div class="modal-card modal-wide nv-ext-dialog nv-ext-hub-dialog">
+      <div class="modal-header nv-ext-dialog-header nv-ext-hub-header">
+        <div class="nv-ext-hub-hero">
+          <img id="nv-ext-hub-cover" class="nv-ext-hub-cover" src="" alt="">
+          <div class="nv-ext-hub-head-info">
+            <h2 id="nv-ext-hub-title" class="nv-ext-dialog-title">游戏社区中心</h2>
+            <p id="nv-ext-hub-meta" class="nv-ext-meta"></p>
+            <p id="nv-ext-hub-desc" class="nv-ext-hub-desc"></p>
+          </div>
+        </div>
+        <div class="nv-ext-head-actions">
+          <div id="nv-ext-hub-head-actions" class="nv-ext-head-actions"></div>
+          <button type="button" class="icon-close" data-close-modal="nv-ext-hub-modal" aria-label="关闭游戏社区中心">×</button>
+        </div>
+      </div>
+
+      <div id="nv-ext-hub-tabs" class="nv-ext-tabs nv-ext-hub-tabs" role="tablist" aria-label="游戏社区分类"></div>
+
+      <div id="nv-ext-hub-body" class="nv-ext-scroll-body" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Round 2 增量模块 3：游戏活动与组队日程 -->
+  <div id="nv-ext-schedule-modal" class="modal-backdrop nv-ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nv-ext-schedule-title">
+    <div class="modal-card modal-wide nv-ext-dialog">
+      <div class="modal-header nv-ext-dialog-header">
+        <div>
+          <h2 id="nv-ext-schedule-title" class="nv-ext-dialog-title">我的日程</h2>
+          <p id="nv-ext-schedule-meta" class="nv-ext-meta">基于真实结构化组队招募生成（北京时间 Asia/Shanghai）</p>
+        </div>
+        <div class="nv-ext-head-actions">
+          <button type="button" id="nv-ext-sch-export-ics" class="btn btn-outline btn-xs">导出 ICS</button>
+          <button type="button" class="icon-close" data-close-modal="nv-ext-schedule-modal" aria-label="关闭我的日程">×</button>
+        </div>
+      </div>
+
+      <div class="nv-ext-scroll-body">
+        <div class="nv-ext-sch-weekbar">
+          <div class="nv-ext-head-actions">
+            <button type="button" id="nv-ext-sch-prev-week" class="btn btn-ghost btn-xs" aria-label="上一周">‹ 上周</button>
+            <button type="button" id="nv-ext-sch-this-week" class="btn btn-outline btn-xs">本周</button>
+            <button type="button" id="nv-ext-sch-next-week" class="btn btn-ghost btn-xs" aria-label="下一周">下周 ›</button>
+          </div>
+          <span id="nv-ext-sch-week-label" class="nv-ext-meta mono"></span>
+        </div>
+
+        <div id="nv-ext-sch-day-strip" class="nv-ext-sch-day-strip" role="group" aria-label="本周日期选择"></div>
+
+        <div class="nv-ext-block-head">
+          <div id="nv-ext-sch-status-tabs" class="nv-ext-tabs" role="tablist" aria-label="日程状态筛选">
+            <button type="button" class="nv-ext-tab is-active" data-sch-status="all" role="tab" aria-selected="true">全部</button>
+            <button type="button" class="nv-ext-tab" data-sch-status="confirmed" role="tab" aria-selected="false">已确认</button>
+            <button type="button" class="nv-ext-tab" data-sch-status="pending" role="tab" aria-selected="false">待审批</button>
+            <button type="button" class="nv-ext-tab" data-sch-status="waitlisted" role="tab" aria-selected="false">候补</button>
+            <button type="button" class="nv-ext-tab" data-sch-status="cancelled" role="tab" aria-selected="false">已取消</button>
+          </div>
+          <button type="button" id="nv-ext-sch-clear-day" class="nv-ext-link-btn" hidden>查看整周全部</button>
+        </div>
+
+        <p id="nv-ext-sch-error" class="form-error" role="alert" hidden></p>
+
+        <form id="nv-ext-sch-reschedule-form" class="nv-ext-form nv-ext-subpanel" hidden>
+          <div class="nv-ext-block-head">
+            <strong id="nv-ext-sch-reschedule-title" class="nv-ext-subpanel-title">调整活动时间</strong>
+            <button type="button" id="nv-ext-sch-reschedule-cancel" class="btn btn-ghost btn-xs">取消</button>
+          </div>
+          <div class="nv-ext-grid-2">
+            <div class="field">
+              <label for="nv-ext-sch-start-input">新开始时间（+08:00）</label>
+              <input id="nv-ext-sch-start-input" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="nv-ext-sch-end-input">新结束时间（+08:00）</label>
+              <input id="nv-ext-sch-end-input" type="datetime-local" required>
+            </div>
+          </div>
+          <div class="nv-ext-form-actions">
+            <button type="submit" id="nv-ext-sch-reschedule-submit" class="btn btn-primary btn-sm">保存时间变更</button>
+          </div>
+        </form>
+
+        <div id="nv-ext-schedule-list" class="nv-ext-list" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round 2 增量模块 4：社区信任与内容治理（安全与隐私） -->
+  <div id="nv-ext-safety-modal" class="modal-backdrop nv-ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nv-ext-safety-title">
+    <div class="modal-card modal-wide nv-ext-dialog">
+      <div class="modal-header nv-ext-dialog-header">
+        <div>
+          <h2 id="nv-ext-safety-title" class="nv-ext-dialog-title">安全与隐私</h2>
+          <p class="nv-ext-meta">屏蔽与剧透偏好仅作用于本轮新增的游戏社区中心、体验报告与个人动态视图，不影响原有论坛、搜索、私聊与通知。</p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="nv-ext-safety-modal" aria-label="关闭安全与隐私">×</button>
+      </div>
+
+      <div class="nv-ext-tabs nv-ext-hub-tabs" role="tablist" aria-label="安全与隐私分页">
+        <button type="button" class="nv-ext-tab is-active" data-safety-tab="prefs" role="tab" aria-selected="true">屏蔽与剧透偏好</button>
+        <button type="button" class="nv-ext-tab" data-safety-tab="reports" role="tab" aria-selected="false">我的举报</button>
+        <button type="button" class="nv-ext-tab" data-safety-tab="new-report" role="tab" aria-selected="false">新建举报</button>
+        <button type="button" class="nv-ext-tab" data-safety-tab="privacy" role="tab" aria-selected="false">私人数据管理</button>
+      </div>
+
+      <div class="nv-ext-scroll-body">
+        <p id="nv-ext-safety-error" class="form-error" role="alert" hidden></p>
+
+        <!-- Tab 1: 屏蔽与剧透偏好 -->
+        <section id="nv-ext-safety-pane-prefs" class="nv-ext-block">
+          <div class="nv-ext-subpanel nv-ext-form">
+            <strong class="nv-ext-subpanel-title">剧透内容显示方式（仅作用于新增体验报告与社区中心）</strong>
+            <div class="nv-ext-filter-row">
+              <select id="nv-ext-spoiler-mode" aria-label="剧透显示偏好">
+                <option value="hide">默认折叠剧透（点击展开查看）</option>
+                <option value="show">直接展示剧透内容</option>
+              </select>
+              <button type="button" id="nv-ext-save-spoiler-btn" class="btn btn-primary btn-sm">保存偏好</button>
+            </div>
+          </div>
+
+          <div class="nv-ext-subpanel nv-ext-form">
+            <strong class="nv-ext-subpanel-title">屏蔽玩家（仅在新增社区中心、体验报告与动态中隐藏其内容）</strong>
+            <form id="nv-ext-block-user-form" class="nv-ext-filter-row">
+              <input id="nv-ext-block-user-input" type="number" min="1" placeholder="输入目标玩家 ID（例如 2）" aria-label="输入需要屏蔽的玩家 ID" required>
+              <button type="submit" class="btn btn-outline btn-sm">加入屏蔽</button>
+            </form>
+            <div id="nv-ext-blocked-users-list" class="nv-ext-list"></div>
+          </div>
+
+          <div class="nv-ext-subpanel nv-ext-form">
+            <strong class="nv-ext-subpanel-title">隐藏指定帖子（仅在新增社区中心与动态中隐藏）</strong>
+            <form id="nv-ext-hide-post-form" class="nv-ext-filter-row">
+              <input id="nv-ext-hide-post-input" type="text" placeholder="输入帖子 ID 或链接（如 #post/1）" aria-label="输入需要隐藏的帖子 ID 或链接" required>
+              <button type="submit" class="btn btn-outline btn-sm">隐藏帖子</button>
+            </form>
+            <div id="nv-ext-hidden-posts-list" class="nv-ext-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 2: 我的举报 -->
+        <section id="nv-ext-safety-pane-reports" class="nv-ext-block" hidden>
+          <div class="nv-ext-block-head">
+            <h3 class="nv-ext-block-title">我提交的举报记录</h3>
+            <button type="button" id="nv-ext-safety-refresh-reports" class="btn btn-outline btn-xs">刷新</button>
+          </div>
+          <p class="nv-ext-meta">举报记录仅本人可见。当前平台无在线人工审核员时，状态如实显示为「已提交 · 待处理」。</p>
+          <div id="nv-ext-safety-reports-list" class="nv-ext-list" aria-live="polite"></div>
+        </section>
+
+        <!-- Tab 3: 新建举报 -->
+        <section id="nv-ext-safety-pane-new-report" class="nv-ext-block" hidden>
+          <form id="nv-ext-safety-report-form" class="nv-ext-form">
+            <div class="nv-ext-grid-2">
+              <div class="field">
+                <label for="nv-ext-rep-target-type">举报对象类型</label>
+                <select id="nv-ext-rep-target-type">
+                  <option value="post">论坛帖子</option>
+                  <option value="comment">帖子评论</option>
+                  <option value="vr_report">玩家体验报告</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="nv-ext-rep-target-id">对象 ID 或帖子链接</label>
+                <input id="nv-ext-rep-target-id" type="text" placeholder="例如 1 或 #post/1" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="nv-ext-rep-reason">举报原因</label>
+              <select id="nv-ext-rep-reason">
+                <option value="spam">垃圾广告 / 刷屏灌水</option>
+                <option value="harassment">人身攻击 / 不友善言论</option>
+                <option value="spoiler">未标注关键剧情剧透</option>
+                <option value="misinformation">虚假或误导信息</option>
+                <option value="off_topic">与社区主题严重无关</option>
+                <option value="other">其他问题</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nv-ext-rep-detail">补充说明（选填，最多 300 字）</label>
+              <textarea id="nv-ext-rep-detail" rows="3" maxlength="300" placeholder="简述具体问题，便于后续核查…"></textarea>
+            </div>
+            <div class="nv-ext-form-actions">
+              <button type="submit" id="nv-ext-safety-submit-report" class="btn btn-primary btn-sm">提交举报</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Tab 4: 本轮新增私人数据管理 -->
+        <section id="nv-ext-safety-pane-privacy" class="nv-ext-block" hidden>
+          <div class="nv-ext-hub-notice">
+            本清理工具仅针对本轮新增的私有数据，绝不触碰原有浏览历史、推荐画像、帖子草稿、关注、收藏、私聊与通知。
+          </div>
+          <form id="nv-ext-clear-private-form" class="nv-ext-form">
+            <label class="inline-check">
+              <input type="checkbox" name="nv-ext-clear-scope" value="vr_device">
+              <span>清空我的 VR 设备档案</span>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" name="nv-ext-clear-scope" value="safety_prefs">
+              <span>重置我的屏蔽与剧透偏好</span>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" name="nv-ext-clear-scope" value="safety_reports">
+              <span>清空我的举报记录</span>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" name="nv-ext-clear-scope" value="game_subscriptions">
+              <span>清空我的游戏订阅</span>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" name="nv-ext-clear-scope" value="feed_read">
+              <span>重置我的动态阅读进度</span>
+            </label>
+            <div class="nv-ext-form-actions">
+              <button type="submit" id="nv-ext-clear-private-btn" class="btn btn-danger btn-sm">清理所选新增数据</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round 2 增量模块 5：游戏订阅与个人动态 -->
+  <div id="nv-ext-feed-modal" class="modal-backdrop nv-ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nv-ext-feed-title">
+    <div class="modal-card modal-wide nv-ext-dialog">
+      <div class="modal-header nv-ext-dialog-header">
+        <div>
+          <h2 id="nv-ext-feed-title" class="nv-ext-dialog-title">游戏订阅与动态</h2>
+          <p id="nv-ext-feed-meta" class="nv-ext-meta">来自订阅游戏与关注讨论的真实更新，阅读进度与原通知完全独立</p>
+        </div>
+        <div class="nv-ext-head-actions">
+          <button type="button" id="nv-ext-feed-refresh" class="btn btn-outline btn-xs">检查更新</button>
+          <button type="button" id="nv-ext-feed-read-all" class="btn btn-ghost btn-xs">全部已读</button>
+          <button type="button" class="icon-close" data-close-modal="nv-ext-feed-modal" aria-label="关闭游戏订阅与动态">×</button>
+        </div>
+      </div>
+
+      <div class="nv-ext-tabs nv-ext-hub-tabs" role="tablist" aria-label="订阅与动态切换">
+        <button type="button" class="nv-ext-tab is-active" data-feed-tab="stream" role="tab" aria-selected="true">社区动态</button>
+        <button type="button" class="nv-ext-tab" data-feed-tab="subs" role="tab" aria-selected="false">我的游戏订阅</button>
+      </div>
+
+      <div class="nv-ext-scroll-body">
+        <section id="nv-ext-feed-pane-stream" class="nv-ext-block">
+          <div class="nv-ext-block-head">
+            <div class="nv-ext-tabs" role="tablist" aria-label="动态分类筛选">
+              <button type="button" class="nv-ext-tab is-active" data-feed-cat="all" role="tab" aria-selected="true">全部</button>
+              <button type="button" class="nv-ext-tab" data-feed-cat="games" role="tab" aria-selected="false">订阅游戏</button>
+              <button type="button" class="nv-ext-tab" data-feed-cat="discussions" role="tab" aria-selected="false">关注讨论</button>
+              <button type="button" class="nv-ext-tab" data-feed-cat="activities" role="tab" aria-selected="false">招募与活动</button>
+            </div>
+            <span id="nv-ext-feed-unread-label" class="nv-ext-meta mono"></span>
+          </div>
+          <div id="nv-ext-feed-list" class="nv-ext-list" aria-live="polite"></div>
+        </section>
+
+        <section id="nv-ext-feed-pane-subs" class="nv-ext-block" hidden>
+          <p class="nv-ext-meta">订阅感兴趣的游戏后，其他玩家在该游戏下的新帖、招募、体验报告与活动变更将出现在你的动态流中。</p>
+          <div id="nv-ext-subs-list" class="nv-ext-list" aria-live="polite"></div>
+        </section>
       </div>
     </div>
   </div>

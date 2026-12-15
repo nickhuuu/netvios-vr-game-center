@@ -48,6 +48,28 @@
     INVALID_FOLDER: "所选收藏夹不存在。",
     INVALID_NOTE: "个人笔记最多 500 个字符。",
     INVALID_TAG: "单个标签最多 20 字，每条收藏最多 10 个标签。",
+    INVALID_VR_DEVICE: "设备档案信息格式无效，请检查字段长度或选项。",
+    INVALID_VR_REPORT: "体验报告内容无效，请检查头显型号、标签或正文长度。",
+    INVALID_POST: "关联帖子不存在或不属于当前选择的游戏。",
+    DUPLICATE_VR_REPORT: "你已经提交过相同设备与内容的体验报告。",
+    INVALID_SCHEDULE_TIME: "活动开始或结束时间无效（结束须晚于开始且不超过 12 小时）。",
+    EVENT_CANCELLED: "该活动已取消，无法执行此操作。",
+    ALREADY_CANCELLED: "该活动已经处于取消状态。",
+    SQUAD_NOT_FULL: "该队伍目前仍有空位，请直接前往原招募帖申请加入。",
+    ALREADY_WAITLISTED: "你已经在该活动的候补名单中。",
+    NOT_WAITLISTED: "你当前不在该活动的候补名单中。",
+    INVALID_REPORT: "举报对象或原因格式无效，请检查输入。",
+    CANNOT_REPORT_OWN: "不能举报自己发布的内容。",
+    DUPLICATE_REPORT: "你已经举报过该内容，请勿重复提交。",
+    INVALID_SAFETY_PREF: "安全与剧透偏好参数无效。",
+    CANNOT_BLOCK_SELF: "不能屏蔽自己的账号。",
+    ALREADY_BLOCKED: "该玩家已在你的屏蔽列表中。",
+    NOT_BLOCKED: "该玩家不在你的屏蔽列表中。",
+    ALREADY_HIDDEN: "该帖子已在你的隐藏列表中。",
+    NOT_HIDDEN: "该帖子不在你的隐藏列表中。",
+    INVALID_SCOPE: "请至少选择一项要清理的新增私有数据。",
+    ALREADY_SUBSCRIBED: "你已经订阅了这款游戏。",
+    NOT_SUBSCRIBED: "你当前尚未订阅这款游戏。",
     BODY_TOO_LARGE: "提交的内容过大。",
     INVALID_JSON: "请求数据格式异常。",
     SERVER_ERROR: "服务暂时不可用，请稍后重试。"
@@ -1889,6 +1911,7 @@
     if (els.kbFolderBar) { els.kbFolderBar.hidden = true; els.kbFolderBar.replaceChildren(); }
     if (els.kbFilterBar) els.kbFilterBar.hidden = true;
     if (els.kbNewFolderBtn) els.kbNewFolderBtn.hidden = true;
+    if (typeof resetExtPrivateState === "function") resetExtPrivateState();
     state.replyParentId = null;
     state.replyParentLabel = "";
     state.prefGameIds = new Set();
@@ -3617,6 +3640,12 @@
       postBtn.textContent = `在《${selectedGame.name}》发帖`;
       postBtn.addEventListener("click", () => openCreatePostModal());
 
+      const hubBtn = document.createElement("button");
+      hubBtn.type = "button";
+      hubBtn.className = "btn btn-outline btn-sm btn-block";
+      hubBtn.textContent = "进入游戏社区中心 ›";
+      hubBtn.addEventListener("click", () => openGameHubModal(selectedGame.id));
+
       const allBtn = document.createElement("button");
       allBtn.type = "button";
       allBtn.className = "btn btn-ghost btn-sm btn-block";
@@ -3628,7 +3657,7 @@
         loadPosts();
       });
 
-      actions.append(postBtn, allBtn);
+      actions.append(postBtn, hubBtn, allBtn);
       body.append(meta, h3, desc, tags, actions);
       card.append(img, body);
       cards.push(card);
@@ -3696,6 +3725,8 @@
     }
     renderActiveFilterChips();
     renderForumAside();
+    const forumHubBtn = document.getElementById("nv-ext-forum-hub-btn");
+    if (forumHubBtn) forumHubBtn.hidden = !state.forumFilter.gameId;
     updateHeaderContext();
     renderRailGames();
     syncHash("replace");
@@ -9419,7 +9450,7 @@
       });
     }
 
-    const allModals = [els.confirmModal, els.squadApplyModal, els.squadAppsModal, els.kbFolderModal, els.kbMetaModal, els.assistant, els.cmdModal, els.pickerModal, els.postModal, els.profileModal, els.authModal].filter(Boolean);
+    const allModals = [els.confirmModal, els.squadApplyModal, els.squadAppsModal, els.kbFolderModal, els.kbMetaModal, els.assistant, els.cmdModal, els.pickerModal, els.postModal, els.profileModal, els.authModal, document.getElementById("nv-ext-vr-modal"), document.getElementById("nv-ext-hub-modal"), document.getElementById("nv-ext-schedule-modal"), document.getElementById("nv-ext-safety-modal"), document.getElementById("nv-ext-feed-modal")].filter(Boolean);
 
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -9585,5 +9616,1976 @@
     scheduleNextSync(false);
   }
 
+  /* ==========================================================================
+     Round 2 Incremental Extensions (nv-ext) — Strictly Isolated Module State
+     ========================================================================== */
+  const EXT_VR_CONN_LABELS = {
+    "": "未设置",
+    standalone: "一体机独立运行",
+    pcvr_wireless: "无线 PCVR 串流",
+    pcvr_wired: "有线 PCVR",
+    console_vr: "主机 VR",
+    other: "其他方式"
+  };
+  const EXT_VR_POSTURE_LABELS = {
+    "": "未设置",
+    standing: "站立游玩",
+    seated: "坐姿游玩",
+    both: "站立 / 坐姿皆可",
+    roomscale: "房间级大空间"
+  };
+  const EXT_VR_LOCO_LABELS = {
+    "": "未设置",
+    teleport: "瞬移优先",
+    smooth: "平滑摇杆移动",
+    hybrid: "混合移动",
+    no_preference: "无特定偏好"
+  };
+  const EXT_VR_SPACE_LABELS = {
+    "": "未设置",
+    compact: "紧凑空间（约 1.5m×1.5m）",
+    medium: "标准空间（约 2m×2m）",
+    spacious: "宽敞空间（2.5m 以上）",
+    unspecified: "暂不说明"
+  };
+  const EXT_VR_COMFORT_OPTIONS = ["防晕渐晕", "分段转向", "低晃动优先", "坐姿友好", "单手辅助", "语音清晰"];
+
+  const extState = {
+    seqs: { vrDevice: 0, vrReports: 0, hub: 0, schedule: 0, safety: 0, feed: 0 },
+    vrDevice: null,
+    vrComfortDraft: new Set(),
+    vrScope: "mine",
+    vrEditingReportId: null,
+    vrReports: [],
+    vrFacets: { headsets: [], tags: [] },
+    vrFilter: { gameId: "", headset: "", tag: "" },
+    vrSpoilerRevealed: new Set(),
+    hubGameId: null,
+    hubTab: "overview",
+    hubData: null,
+    hubReportHeadset: "",
+    hubReportTag: "",
+    scheduleData: null,
+    scheduleWeekStart: "",
+    scheduleSelectedDay: "",
+    scheduleStatusFilter: "all",
+    scheduleReschedulingPostId: null,
+    safetyTab: "prefs",
+    safetyPrefs: null,
+    safetyReports: [],
+    feedTab: "stream",
+    feedCategory: "all",
+    feedItems: [],
+    feedUnreadCount: 0,
+    feedLatestId: 0,
+    subscribedGameIds: new Set()
+  };
+
+  function extEl(id) {
+    return document.getElementById(id);
+  }
+
+  function resetExtPrivateState() {
+    extState.seqs.vrDevice += 1;
+    extState.seqs.vrReports += 1;
+    extState.seqs.hub += 1;
+    extState.seqs.schedule += 1;
+    extState.seqs.safety += 1;
+    extState.seqs.feed += 1;
+    extState.vrDevice = null;
+    extState.vrComfortDraft.clear();
+    extState.vrEditingReportId = null;
+    extState.vrReports = [];
+    extState.vrSpoilerRevealed.clear();
+    extState.hubData = null;
+    extState.scheduleData = null;
+    extState.scheduleSelectedDay = "";
+    extState.scheduleReschedulingPostId = null;
+    extState.safetyPrefs = null;
+    extState.safetyReports = [];
+    extState.feedItems = [];
+    extState.feedUnreadCount = 0;
+    extState.feedLatestId = 0;
+    extState.subscribedGameIds.clear();
+    for (const id of ["nv-ext-vr-modal", "nv-ext-hub-modal", "nv-ext-schedule-modal", "nv-ext-safety-modal", "nv-ext-feed-modal"]) {
+      const m = extEl(id);
+      if (m && !m.hidden) closeModal(m);
+    }
+    for (const id of ["nv-ext-vr-reports-list", "nv-ext-vr-profile-summary", "nv-ext-schedule-list", "nv-ext-safety-reports-list", "nv-ext-blocked-users-list", "nv-ext-hidden-posts-list", "nv-ext-feed-list", "nv-ext-subs-list"]) {
+      const el = extEl(id);
+      if (el) el.replaceChildren();
+    }
+  }
+
+  function formatExtTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function populateExtGameSelect(selectEl, includeAll) {
+    if (!selectEl) return;
+    const prev = selectEl.value;
+    const opts = [];
+    if (includeAll) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "全部游戏";
+      opts.push(o);
+    }
+    for (const g of state.games) {
+      const o = document.createElement("option");
+      o.value = String(g.id);
+      o.textContent = g.name;
+      opts.push(o);
+    }
+    selectEl.replaceChildren(...opts);
+    if (prev && Array.from(selectEl.options).some((o) => o.value === prev)) {
+      selectEl.value = prev;
+    }
+  }
+
+  function renderVrComfortChips() {
+    const wrap = extEl("nv-ext-vr-comfort-chips");
+    if (!wrap) return;
+    const nodes = EXT_VR_COMFORT_OPTIONS.map((label) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nv-ext-chip" + (extState.vrComfortDraft.has(label) ? " is-active" : "");
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", String(extState.vrComfortDraft.has(label)));
+      btn.addEventListener("click", () => {
+        if (extState.vrComfortDraft.has(label)) {
+          extState.vrComfortDraft.delete(label);
+        } else if (extState.vrComfortDraft.size < 6) {
+          extState.vrComfortDraft.add(label);
+        } else {
+          showToast("最多选择 6 项舒适体验偏好。", "info");
+          return;
+        }
+        renderVrComfortChips();
+      });
+      return btn;
+    });
+    wrap.replaceChildren(...nodes);
+  }
+
+  function renderVrDeviceSummary() {
+    const container = extEl("nv-ext-vr-profile-summary");
+    if (!container) return;
+    const d = extState.vrDevice;
+    if (!d) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = "加载设备档案中…";
+      container.replaceChildren(empty);
+      return;
+    }
+    const rows = [
+      ["设备型号", d.headsetModel || "未填写"],
+      ["连接方式", EXT_VR_CONN_LABELS[d.connectionMode] || "未设置"],
+      ["游玩姿势", EXT_VR_POSTURE_LABELS[d.playPosture] || "未设置"],
+      ["移动偏好", EXT_VR_LOCO_LABELS[d.locomotionPref] || "未设置"],
+      ["空间范围", EXT_VR_SPACE_LABELS[d.playSpace] || "未设置"],
+      ["舒适偏好", d.comfortPrefs && d.comfortPrefs.length ? d.comfortPrefs.join(" · ") : "未设置"],
+      ["公开范围", d.visibility === "public" ? "公开展示" : "仅自己可见"]
+    ];
+    if (d.note) rows.push(["个人备注", d.note]);
+    const nodes = rows.map(([k, v]) => {
+      const row = document.createElement("div");
+      row.className = "nv-ext-kv-row";
+      const keyEl = document.createElement("span");
+      keyEl.className = "nv-ext-kv-key";
+      keyEl.textContent = k;
+      const valEl = document.createElement("span");
+      valEl.className = "nv-ext-kv-val";
+      valEl.textContent = v;
+      row.append(keyEl, valEl);
+      return row;
+    });
+    container.replaceChildren(...nodes);
+  }
+
+  function fillVrProfileForm(d) {
+    const src = d || { headsetModel: "", connectionMode: "", playPosture: "", locomotionPref: "", playSpace: "", comfortPrefs: [], note: "", visibility: "private" };
+    extEl("nv-ext-vr-headset").value = src.headsetModel || "";
+    extEl("nv-ext-vr-conn").value = src.connectionMode || "";
+    extEl("nv-ext-vr-posture").value = src.playPosture || "";
+    extEl("nv-ext-vr-locomotion").value = src.locomotionPref || "";
+    extEl("nv-ext-vr-space").value = src.playSpace || "";
+    extEl("nv-ext-vr-visibility").value = src.visibility || "private";
+    extEl("nv-ext-vr-note").value = src.note || "";
+    extState.vrComfortDraft = new Set(src.comfortPrefs || []);
+    renderVrComfortChips();
+  }
+
+  async function loadMyVrDevice() {
+    const seq = ++extState.seqs.vrDevice;
+    if (!state.user || !state.token) return;
+    const res = await api("GET", "/api/me/vr-device");
+    if (seq !== extState.seqs.vrDevice) return;
+    if (!res.ok) {
+      const summary = extEl("nv-ext-vr-profile-summary");
+      if (summary) summary.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), loadMyVrDevice));
+      return;
+    }
+    extState.vrDevice = res.device;
+    renderVrDeviceSummary();
+    fillVrProfileForm(res.device);
+  }
+
+  function renderVrTagFilterOptions() {
+    const sel = extEl("nv-ext-vr-filter-tag");
+    if (!sel) return;
+    const cur = extState.vrFilter.tag;
+    const opts = [Object.assign(document.createElement("option"), { value: "", textContent: "全部标签" })];
+    for (const tag of extState.vrFacets.tags || []) {
+      const o = document.createElement("option");
+      o.value = tag;
+      o.textContent = tag;
+      opts.push(o);
+    }
+    sel.replaceChildren(...opts);
+    sel.value = Array.from(sel.options).some((o) => o.value === cur) ? cur : "";
+  }
+
+  function createVrReportCard(report, options = {}) {
+    const item = document.createElement("article");
+    item.className = "nv-ext-item";
+
+    const top = document.createElement("div");
+    top.className = "nv-ext-item-top";
+
+    const titleWrap = document.createElement("div");
+    const titleEl = document.createElement("div");
+    titleEl.className = "nv-ext-item-title";
+    titleEl.textContent = `${getGameName(report.gameId)} · ${report.headsetModel}`;
+    const meta = document.createElement("div");
+    meta.className = "nv-ext-item-meta";
+    const metaParts = [
+      getUserLabel(report.authorId),
+      EXT_VR_CONN_LABELS[report.connectionMode] || report.connectionMode,
+      EXT_VR_POSTURE_LABELS[report.playPosture] || report.playPosture,
+      formatExtTime(report.updatedAt || report.createdAt)
+    ].filter(Boolean);
+    meta.textContent = metaParts.join(" · ");
+    titleWrap.append(titleEl, meta);
+
+    top.append(titleWrap);
+    if (report.hasSpoiler) {
+      const sp = document.createElement("span");
+      sp.className = "nv-ext-badge nv-ext-badge-warn";
+      sp.textContent = "含剧透";
+      top.append(sp);
+    }
+    item.append(top);
+
+    const shouldMaskSpoiler = Boolean(report.hasSpoiler && !extState.vrSpoilerRevealed.has(report.id) && options.spoilerMode !== "show");
+    if (shouldMaskSpoiler) {
+      const box = document.createElement("div");
+      box.className = "nv-ext-spoiler-box";
+      const txt = document.createElement("span");
+      txt.textContent = "该体验报告包含剧透内容，默认已折叠。";
+      const revealBtn = document.createElement("button");
+      revealBtn.type = "button";
+      revealBtn.className = "btn btn-outline btn-xs";
+      revealBtn.textContent = "展开查看";
+      revealBtn.addEventListener("click", () => {
+        extState.vrSpoilerRevealed.add(report.id);
+        if (options.onRefresh) options.onRefresh();
+        else renderVrReportsList();
+      });
+      box.append(txt, revealBtn);
+      item.append(box);
+    } else {
+      const body = document.createElement("p");
+      body.className = "nv-ext-item-body";
+      body.textContent = report.summary;
+      item.append(body);
+    }
+
+    if (report.tags && report.tags.length > 0) {
+      const tagsRow = document.createElement("div");
+      tagsRow.className = "nv-ext-chip-group";
+      for (const t of report.tags) {
+        const tagBtn = document.createElement("button");
+        tagBtn.type = "button";
+        tagBtn.className = "nv-ext-tag nv-ext-tag-btn";
+        tagBtn.textContent = `#${t}`;
+        tagBtn.addEventListener("click", () => {
+          if (options.onTagClick) {
+            options.onTagClick(t);
+          } else {
+            extState.vrFilter.tag = extState.vrFilter.tag === t ? "" : t;
+            loadVrReports();
+          }
+        });
+        tagsRow.append(tagBtn);
+      }
+      item.append(tagsRow);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "nv-ext-item-actions";
+    if (report.sourcePostValid && report.postId) {
+      const linkBtn = document.createElement("button");
+      linkBtn.type = "button";
+      linkBtn.className = "nv-ext-link-btn";
+      linkBtn.textContent = `查看关联原帖 #${report.postId} ›`;
+      linkBtn.addEventListener("click", () => {
+        const vrModal = extEl("nv-ext-vr-modal");
+        if (vrModal && !vrModal.hidden) closeModal(vrModal);
+        if (options.onBeforeNavigate) options.onBeforeNavigate();
+        navigateTo("postDetail", { postId: report.postId, returnView: state.view });
+      });
+      actions.append(linkBtn);
+    } else if (report.sourcePostDeleted) {
+      const delTag = document.createElement("span");
+      delTag.className = "nv-ext-badge nv-ext-badge-neutral";
+      delTag.textContent = "关联原帖已删除";
+      actions.append(delTag);
+    }
+
+    if (state.user && report.authorId === state.user.id && !options.readOnly) {
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "nv-ext-link-btn";
+      editBtn.textContent = "编辑";
+      editBtn.addEventListener("click", () => openVrReportEditor(report));
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "nv-ext-link-btn";
+      delBtn.style.color = "var(--accent-danger)";
+      delBtn.textContent = "删除";
+      delBtn.addEventListener("click", () => {
+        openConfirm("删除体验报告", "确认删除这条玩家体验报告吗？删除后无法恢复。", async () => {
+          const res = await api("DELETE", `/api/vr-reports/${report.id}`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          showToast("体验报告已删除。", "success");
+          await loadVrReports();
+        });
+      });
+      actions.append(editBtn, delBtn);
+    }
+
+    if (actions.childNodes.length > 0) item.append(actions);
+    return item;
+  }
+
+  function renderVrReportsList() {
+    const list = extEl("nv-ext-vr-reports-list");
+    if (!list) return;
+    if (extState.vrReports.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = extState.vrScope === "mine"
+        ? "还没有填写体验报告，点击右上角「新增报告」记录真实设备体验。"
+        : "当前筛选条件下暂无玩家体验报告。";
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...extState.vrReports.map((r) => createVrReportCard(r, {
+      spoilerMode: extState.safetyPrefs ? extState.safetyPrefs.spoilerMode : "hide"
+    })));
+  }
+
+  async function loadVrReports() {
+    const seq = ++extState.seqs.vrReports;
+    const list = extEl("nv-ext-vr-reports-list");
+    if (list) renderSkeletonList(list, 2);
+
+    const params = new URLSearchParams();
+    if (extState.vrScope === "mine") params.set("mine", "1");
+    if (extState.vrFilter.gameId) params.set("gameId", extState.vrFilter.gameId);
+    if (extState.vrFilter.headset.trim()) params.set("headset", extState.vrFilter.headset.trim());
+    if (extState.vrFilter.tag) params.set("tag", extState.vrFilter.tag);
+
+    const res = await api("GET", `/api/vr-reports?${params.toString()}`);
+    if (seq !== extState.seqs.vrReports) return;
+    if (!res.ok) {
+      if (list) list.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), loadVrReports));
+      return;
+    }
+    extState.vrReports = res.reports || [];
+    extState.vrFacets = res.facets || { headsets: [], tags: [] };
+    await ensureUsersLoaded(extState.vrReports.map((r) => r.authorId));
+    if (seq !== extState.seqs.vrReports) return;
+    renderVrTagFilterOptions();
+    renderVrReportsList();
+  }
+
+  function openVrReportEditor(report, presetGameId) {
+    const form = extEl("nv-ext-vr-report-form");
+    const err = extEl("nv-ext-vr-report-error");
+    if (!form) return;
+    err.hidden = true;
+    populateExtGameSelect(extEl("nv-ext-rep-game"), false);
+    if (report) {
+      extState.vrEditingReportId = report.id;
+      extEl("nv-ext-vr-report-form-title").textContent = `编辑体验报告 #${report.id}`;
+      extEl("nv-ext-rep-submit-btn").textContent = "保存修改";
+      extEl("nv-ext-rep-game").value = String(report.gameId);
+      extEl("nv-ext-rep-game").disabled = true;
+      extEl("nv-ext-rep-headset").value = report.headsetModel;
+      extEl("nv-ext-rep-conn").value = report.connectionMode;
+      extEl("nv-ext-rep-posture").value = report.playPosture;
+      extEl("nv-ext-rep-tags").value = (report.tags || []).join(", ");
+      extEl("nv-ext-rep-post-id").value = report.postId ? String(report.postId) : "";
+      extEl("nv-ext-rep-summary").value = report.summary;
+      extEl("nv-ext-rep-spoiler").checked = Boolean(report.hasSpoiler);
+    } else {
+      extState.vrEditingReportId = null;
+      extEl("nv-ext-vr-report-form-title").textContent = "新增玩家体验报告";
+      extEl("nv-ext-rep-submit-btn").textContent = "发布体验报告";
+      extEl("nv-ext-rep-game").disabled = false;
+      if (presetGameId) extEl("nv-ext-rep-game").value = String(presetGameId);
+      else if (extState.vrFilter.gameId) extEl("nv-ext-rep-game").value = extState.vrFilter.gameId;
+      extEl("nv-ext-rep-headset").value = (extState.vrDevice && extState.vrDevice.headsetModel) || "";
+      extEl("nv-ext-rep-conn").value = (extState.vrDevice && extState.vrDevice.connectionMode) || "standalone";
+      extEl("nv-ext-rep-posture").value = (extState.vrDevice && extState.vrDevice.playPosture) || "standing";
+      extEl("nv-ext-rep-tags").value = "";
+      extEl("nv-ext-rep-post-id").value = "";
+      extEl("nv-ext-rep-summary").value = "";
+      extEl("nv-ext-rep-spoiler").checked = false;
+    }
+    updateCharCounter(extEl("nv-ext-rep-summary"), extEl("nv-ext-rep-summary-count"), 1000);
+    form.hidden = false;
+    extEl("nv-ext-rep-headset").focus();
+  }
+
+  async function openVrModal(options = {}) {
+    if (!requireLogin("请先登录后管理 VR 设备档案与体验报告。", () => openVrModal(options))) return;
+    if (!els.profileModal.hidden) closeModal(els.profileModal);
+    const modal = extEl("nv-ext-vr-modal");
+    if (!modal) return;
+    populateExtGameSelect(extEl("nv-ext-vr-filter-game"), true);
+    populateExtGameSelect(extEl("nv-ext-rep-game"), false);
+    if (options.gameId) {
+      extState.vrFilter.gameId = String(options.gameId);
+      extEl("nv-ext-vr-filter-game").value = extState.vrFilter.gameId;
+    }
+    extEl("nv-ext-vr-profile-form").hidden = true;
+    extEl("nv-ext-vr-profile-error").hidden = true;
+    extEl("nv-ext-vr-report-form").hidden = true;
+    extEl("nv-ext-vr-report-error").hidden = true;
+    openModal(modal);
+    await Promise.all([loadMyVrDevice(), loadVrReports()]);
+    if (options.openComposer) {
+      openVrReportEditor(null, options.gameId);
+    }
+  }
+
+  /* --- Module 2: Game Community Hub UI --- */
+  function jumpFromHubToForum(gameId, boardId) {
+    const hubModal = extEl("nv-ext-hub-modal");
+    if (hubModal && !hubModal.hidden) closeModal(hubModal);
+    state.forumFilter.gameId = String(gameId);
+    state.forumFilter.boardId = boardId ? String(boardId) : "";
+    state.forumFilter.recruitStatus = "";
+    state.forumFilter.qaStatus = "";
+    state.forumFilter.q = "";
+    state.forumFilter.page = 1;
+    navigateTo("forum");
+  }
+
+  function jumpFromHubToPost(postId) {
+    const hubModal = extEl("nv-ext-hub-modal");
+    if (hubModal && !hubModal.hidden) closeModal(hubModal);
+    navigateTo("postDetail", { postId, returnView: state.view });
+  }
+
+  function buildHubPostRow(post, extraMeta) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nv-ext-hub-row-btn";
+    const main = document.createElement("span");
+    main.className = "nv-ext-hub-row-main";
+    const title = document.createElement("span");
+    title.className = "nv-ext-hub-row-title";
+    title.textContent = post.title;
+    const sub = document.createElement("span");
+    sub.className = "nv-ext-hub-row-sub";
+    const parts = [getUserLabel(post.authorId), `${post.commentCount} 回复`];
+    if (extraMeta) parts.push(extraMeta);
+    sub.textContent = parts.join(" · ");
+    main.append(title, sub);
+    const chev = document.createElement("span");
+    chev.className = "nv-ext-chevron";
+    chev.setAttribute("aria-hidden", "true");
+    chev.textContent = "›";
+    btn.append(main, chev);
+    btn.addEventListener("click", () => jumpFromHubToPost(post.id));
+    return btn;
+  }
+
+  function renderGameHubTabs() {
+    const tabBar = extEl("nv-ext-hub-tabs");
+    if (!tabBar || !extState.hubData) return;
+    const c = extState.hubData.counts;
+    const defs = [
+      ["overview", "概览"],
+      ["discussions", `讨论 (${c.discussionCount})`],
+      ["guides", `攻略 (${c.guideCount})`],
+      ["squads", `组队 (${c.squadCount})`],
+      ["qa", `问答 (${c.qaCount})`],
+      ["reports", `体验 (${c.vrReportCount})`]
+    ];
+    const btns = defs.map(([key, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "nv-ext-tab" + (extState.hubTab === key ? " is-active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(extState.hubTab === key));
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        extState.hubTab = key;
+        renderGameHubTabs();
+        renderGameHubBody();
+      });
+      return b;
+    });
+    tabBar.replaceChildren(...btns);
+  }
+
+  function renderGameHubHeaderActions() {
+    const wrap = extEl("nv-ext-hub-head-actions");
+    if (!wrap || !extState.hubData) return;
+    const nodes = [];
+    if (typeof buildHubSubscribeButton === "function") {
+      nodes.push(buildHubSubscribeButton(extState.hubData));
+    }
+    const writeRep = document.createElement("button");
+    writeRep.type = "button";
+    writeRep.className = "btn btn-outline btn-xs";
+    writeRep.textContent = "写体验";
+    writeRep.addEventListener("click", () => {
+      const gid = extState.hubGameId;
+      const hubModal = extEl("nv-ext-hub-modal");
+      if (hubModal && !hubModal.hidden) closeModal(hubModal);
+      openVrModal({ gameId: gid, openComposer: true });
+    });
+    nodes.push(writeRep);
+    wrap.replaceChildren(...nodes);
+  }
+
+  function renderGameHubBody() {
+    const body = extEl("nv-ext-hub-body");
+    if (!body || !extState.hubData) return;
+    const data = extState.hubData;
+    const gid = data.game.id;
+    const nodes = [];
+
+    if (data.counts.filteredBySafetyCount > 0) {
+      const notice = document.createElement("div");
+      notice.className = "nv-ext-hub-notice";
+      notice.textContent = `已按你的个人屏蔽偏好隐藏 ${data.counts.filteredBySafetyCount} 条内容（仅作用于社区中心等新增视图）。`;
+      nodes.push(notice);
+    }
+
+    if (extState.hubTab === "overview") {
+      const ov = data.overview;
+      const hasAny = data.counts.totalPosts > 0 || data.counts.vrReportCount > 0;
+      if (!hasAny) {
+        const empty = document.createElement("div");
+        empty.className = "nv-ext-empty";
+        empty.textContent = `《${data.game.name}》社区目前还没有帖子或体验报告，你可以先去论坛发帖或撰写首条设备体验。`;
+        nodes.push(empty);
+      } else {
+        const makeBlock = (title, items, boardId, renderRow, emptyText) => {
+          const sec = document.createElement("section");
+          sec.className = "nv-ext-hub-section";
+          const head = document.createElement("div");
+          head.className = "nv-ext-block-head";
+          const h3 = document.createElement("h3");
+          h3.className = "nv-ext-block-title";
+          h3.textContent = title;
+          const allLink = document.createElement("button");
+          allLink.type = "button";
+          allLink.className = "nv-ext-link-btn";
+          allLink.textContent = "查看全部 ›";
+          allLink.addEventListener("click", () => {
+            if (boardId === "reports") {
+              extState.hubTab = "reports";
+              renderGameHubTabs();
+              renderGameHubBody();
+            } else {
+              jumpFromHubToForum(gid, boardId);
+            }
+          });
+          head.append(h3, allLink);
+          sec.append(head);
+          if (items.length === 0) {
+            const e = document.createElement("div");
+            e.className = "nv-ext-empty";
+            e.textContent = emptyText;
+            sec.append(e);
+          } else {
+            const list = document.createElement("div");
+            list.className = "nv-ext-list";
+            list.append(...items.map(renderRow));
+            sec.append(list);
+          }
+          return sec;
+        };
+
+        nodes.push(
+          makeBlock(
+            "正在招募",
+            ov.activeSquads,
+            4,
+            (p) => buildHubPostRow(p, p.squad ? `剩余 ${p.squad.remainingSlots} 名额 · ${p.squad.startTime.replace("T", " ")}` : "招募中"),
+            "当前没有进行中的队伍招募。"
+          ),
+          makeBlock(
+            "热门攻略",
+            ov.hotGuides,
+            2,
+            (p) => buildHubPostRow(p, "攻略交流"),
+            "还没有《" + data.game.name + "》的攻略帖子。"
+          ),
+          makeBlock(
+            "最新体验报告",
+            ov.recentReports,
+            "reports",
+            (r) => createVrReportCard(r, {
+              readOnly: true,
+              spoilerMode: data.viewer && data.viewer.spoilerMode,
+              onRefresh: renderGameHubBody,
+              onBeforeNavigate: () => {
+                const m = extEl("nv-ext-hub-modal");
+                if (m && !m.hidden) closeModal(m);
+              }
+            }),
+            "还没有玩家分享该游戏的设备体验报告。"
+          )
+        );
+      }
+    } else if (extState.hubTab === "reports") {
+      const head = document.createElement("div");
+      head.className = "nv-ext-block-head";
+      const h3 = document.createElement("h3");
+      h3.className = "nv-ext-block-title";
+      h3.textContent = "玩家体验报告";
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "btn btn-primary btn-xs";
+      addBtn.textContent = "新增体验报告";
+      addBtn.addEventListener("click", () => {
+        const m = extEl("nv-ext-hub-modal");
+        if (m && !m.hidden) closeModal(m);
+        openVrModal({ gameId: gid, openComposer: true });
+      });
+      head.append(h3, addBtn);
+      nodes.push(head);
+
+      const facets = data.sections.reportFacets || { headsets: [], tags: [] };
+      const filterRow = document.createElement("div");
+      filterRow.className = "nv-ext-filter-row";
+      const hSel = document.createElement("select");
+      hSel.setAttribute("aria-label", "按头显筛选");
+      hSel.append(Object.assign(document.createElement("option"), { value: "", textContent: "全部设备" }));
+      for (const h of facets.headsets) hSel.append(Object.assign(document.createElement("option"), { value: h, textContent: h }));
+      hSel.value = extState.hubReportHeadset;
+      hSel.addEventListener("change", () => { extState.hubReportHeadset = hSel.value; renderGameHubBody(); });
+
+      const tSel = document.createElement("select");
+      tSel.setAttribute("aria-label", "按标签筛选");
+      tSel.append(Object.assign(document.createElement("option"), { value: "", textContent: "全部标签" }));
+      for (const t of facets.tags) tSel.append(Object.assign(document.createElement("option"), { value: t, textContent: t }));
+      tSel.value = extState.hubReportTag;
+      tSel.addEventListener("change", () => { extState.hubReportTag = tSel.value; renderGameHubBody(); });
+      filterRow.append(hSel, tSel);
+      nodes.push(filterRow);
+
+      const filtered = (data.sections.reports || []).filter((r) => {
+        if (extState.hubReportHeadset && r.headsetModel !== extState.hubReportHeadset) return false;
+        if (extState.hubReportTag && !(r.tags || []).includes(extState.hubReportTag)) return false;
+        return true;
+      });
+      if (filtered.length === 0) {
+        const e = document.createElement("div");
+        e.className = "nv-ext-empty";
+        e.textContent = "当前条件下暂无玩家体验报告。";
+        nodes.push(e);
+      } else {
+        const list = document.createElement("div");
+        list.className = "nv-ext-list";
+        list.append(...filtered.map((r) => createVrReportCard(r, {
+          readOnly: true,
+          spoilerMode: data.viewer && data.viewer.spoilerMode,
+          onRefresh: renderGameHubBody,
+          onTagClick: (t) => { extState.hubReportTag = extState.hubReportTag === t ? "" : t; renderGameHubBody(); },
+          onBeforeNavigate: () => {
+            const m = extEl("nv-ext-hub-modal");
+            if (m && !m.hidden) closeModal(m);
+          }
+        })));
+        nodes.push(list);
+      }
+    } else {
+      const boardMap = { discussions: 1, guides: 2, qa: 3, squads: 4 };
+      const labelMap = { discussions: "综合讨论", guides: "攻略交流", qa: "问题求助", squads: "组队招募" };
+      const items = data.sections[extState.hubTab] || [];
+      const head = document.createElement("div");
+      head.className = "nv-ext-block-head";
+      const h3 = document.createElement("h3");
+      h3.className = "nv-ext-block-title";
+      h3.textContent = labelMap[extState.hubTab] || "内容列表";
+      const forumLink = document.createElement("button");
+      forumLink.type = "button";
+      forumLink.className = "nv-ext-link-btn";
+      forumLink.textContent = "前往原论坛版块 ›";
+      forumLink.addEventListener("click", () => jumpFromHubToForum(gid, boardMap[extState.hubTab]));
+      head.append(h3, forumLink);
+      nodes.push(head);
+
+      if (items.length === 0) {
+        const e = document.createElement("div");
+        e.className = "nv-ext-empty";
+        e.textContent = `《${data.game.name}》在「${labelMap[extState.hubTab]}」下暂无帖子。`;
+        nodes.push(e);
+      } else {
+        const list = document.createElement("div");
+        list.className = "nv-ext-list";
+        list.append(...items.map((p) => {
+          let extra = "";
+          if (extState.hubTab === "qa") extra = p.qaSolved ? "已解决" : "待解答";
+          if (extState.hubTab === "squads") {
+            extra = p.squad
+              ? (p.squad.cancelled ? "活动已取消" : `剩余 ${p.squad.remainingSlots}/${p.squad.capacity} · ${p.squad.startTime.replace("T", " ")}`)
+              : (p.recruitStatus === "open" ? "招募中" : p.recruitStatus === "full" ? "已满员" : "已结束");
+          }
+          const wrap = document.createElement("div");
+          wrap.className = "nv-ext-hub-row-wrap";
+          wrap.append(buildHubPostRow(p, extra));
+          if (extState.hubTab === "squads" && p.squad && !p.squad.cancelled && p.squad.remainingSlots === 0 && p.recruitStatus !== "closed") {
+            const wlBtn = document.createElement("button");
+            wlBtn.type = "button";
+            wlBtn.className = "nv-ext-link-btn";
+            wlBtn.style.marginLeft = "4px";
+            wlBtn.textContent = `满员候补${p.squad.waitlistCount ? `（${p.squad.waitlistCount}）` : ""}`;
+            wlBtn.addEventListener("click", async () => {
+              if (!requireLogin("请先登录后加入候补名单。", () => openGameHubModal(gid))) return;
+              const res = await api("POST", `/api/schedule/events/${p.id}/waitlist`, { role: "任意", note: "" });
+              if (!res.ok) {
+                showToast(formatError(res.error, res.message), "error");
+                return;
+              }
+              showToast("已加入该活动候补名单，可在「我的日程」查看。", "success");
+              await loadGameHubData(gid);
+            });
+            wrap.append(wlBtn);
+          }
+          if (typeof appendHubContextualReportBtn === "function") {
+            appendHubContextualReportBtn(wrap, "post", p.id, p.title);
+          }
+          return wrap;
+        }));
+        nodes.push(list);
+      }
+    }
+
+    body.replaceChildren(...nodes);
+  }
+
+  async function openGameHubModal(gameId) {
+    const gid = Number(gameId);
+    if (!Number.isInteger(gid)) return;
+    const modal = extEl("nv-ext-hub-modal");
+    if (!modal) return;
+    extState.hubGameId = gid;
+    extState.hubTab = "overview";
+    extState.hubReportHeadset = "";
+    extState.hubReportTag = "";
+    const game = state.gamesById.get(gid);
+    if (game) {
+      extEl("nv-ext-hub-cover").src = getGameCoverUrl(game.id);
+      extEl("nv-ext-hub-cover").alt = `${game.name} 封面`;
+      extEl("nv-ext-hub-title").textContent = `${game.name} · 社区中心`;
+      extEl("nv-ext-hub-meta").textContent = `${game.genre} · ${(game.tags || []).join(" / ")}`;
+      extEl("nv-ext-hub-desc").textContent = game.description || "";
+    }
+    const body = extEl("nv-ext-hub-body");
+    renderSkeletonList(body, 3);
+    openModal(modal);
+    await loadGameHubData(gid);
+  }
+
+  async function loadGameHubData(gid) {
+    const seq = ++extState.seqs.hub;
+    const body = extEl("nv-ext-hub-body");
+    const res = await api("GET", `/api/games/${gid}/hub`);
+    if (seq !== extState.seqs.hub) return;
+    if (!res.ok) {
+      if (body) body.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), () => loadGameHubData(gid)));
+      return;
+    }
+    extState.hubData = res;
+    const userIds = [
+      ...(res.sections.discussions || []).map((p) => p.authorId),
+      ...(res.sections.guides || []).map((p) => p.authorId),
+      ...(res.sections.squads || []).map((p) => p.authorId),
+      ...(res.sections.qa || []).map((p) => p.authorId),
+      ...(res.sections.reports || []).map((r) => r.authorId)
+    ];
+    await ensureUsersLoaded(userIds);
+    if (seq !== extState.seqs.hub) return;
+    renderGameHubHeaderActions();
+    renderGameHubTabs();
+    renderGameHubBody();
+  }
+
+  /* --- Module 3: Game Activity & Squad Schedule UI --- */
+  function shiftDateStr(dateStr, days) {
+    const base = Date.parse(`${dateStr}T12:00:00+08:00`);
+    const next = new Date(base + days * 86400 * 1000 + 8 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${next.getUTCFullYear()}-${p(next.getUTCMonth() + 1)}-${p(next.getUTCDate())}`;
+  }
+
+  function renderScheduleView() {
+    const data = extState.scheduleData;
+    const strip = extEl("nv-ext-sch-day-strip");
+    const list = extEl("nv-ext-schedule-list");
+    const labelEl = extEl("nv-ext-sch-week-label");
+    const clearDayBtn = extEl("nv-ext-sch-clear-day");
+    if (!data || !strip || !list) return;
+
+    const firstDay = data.weekDays[0]?.date || "";
+    const lastDay = data.weekDays[6]?.date || "";
+    if (labelEl) {
+      labelEl.textContent = `${firstDay} ~ ${lastDay}${data.conflictCount ? ` · ${data.conflictCount} 项时间冲突` : ""}`;
+    }
+    if (clearDayBtn) {
+      clearDayBtn.hidden = !extState.scheduleSelectedDay;
+    }
+
+    const dayBtns = data.weekDays.map((d) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nv-ext-sch-day-btn" + (extState.scheduleSelectedDay === d.date ? " is-selected" : "");
+      btn.setAttribute("aria-pressed", String(extState.scheduleSelectedDay === d.date));
+      const l = document.createElement("span");
+      l.className = "nv-ext-sch-day-label";
+      l.textContent = d.label;
+      const n = document.createElement("span");
+      n.className = "nv-ext-sch-day-num";
+      n.textContent = String(d.dayNum);
+      const dot = document.createElement("span");
+      dot.className = "nv-ext-sch-dot" + (d.count === 0 ? " is-empty" : d.hasConflict ? " is-conflict" : "");
+      dot.setAttribute("aria-hidden", "true");
+      btn.append(l, n, dot);
+      btn.addEventListener("click", () => {
+        extState.scheduleSelectedDay = extState.scheduleSelectedDay === d.date ? "" : d.date;
+        renderScheduleView();
+      });
+      return btn;
+    });
+    strip.replaceChildren(...dayBtns);
+
+    const statusLabels = {
+      confirmed: ["已确认", "nv-ext-badge-ok"],
+      pending: ["待审批", "nv-ext-badge-warn"],
+      waitlisted: ["候补中", "nv-ext-badge-neutral"],
+      cancelled: ["已取消", "nv-ext-badge-danger"],
+      ended: ["已结束", "nv-ext-badge-neutral"]
+    };
+
+    const filtered = (data.events || []).filter((ev) => {
+      if (extState.scheduleSelectedDay && !(ev.coverDays || []).includes(extState.scheduleSelectedDay)) return false;
+      if (extState.scheduleStatusFilter !== "all" && ev.status !== extState.scheduleStatusFilter) return false;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = extState.scheduleSelectedDay
+        ? `${extState.scheduleSelectedDay} 暂无匹配的组队日程。`
+        : "当前暂无日程。发起或申请带起止时间的结构化组队招募后，将自动出现在这里。";
+      list.replaceChildren(empty);
+      return;
+    }
+
+    const cards = filtered.map((ev) => {
+      const item = document.createElement("article");
+      item.className = "nv-ext-item";
+      const row = document.createElement("div");
+      row.className = "nv-ext-sch-row";
+
+      const timeCol = document.createElement("div");
+      const startHM = ev.startTime.slice(11, 16);
+      const endHM = ev.endTime.slice(11, 16);
+      const mainTime = document.createElement("div");
+      mainTime.className = "nv-ext-sch-time";
+      mainTime.textContent = `${startHM}–${ev.spansMidnight ? "次日 " : ""}${endHM}`;
+      const subTime = document.createElement("div");
+      subTime.className = "nv-ext-sch-time-sub";
+      subTime.textContent = ev.day;
+      timeCol.append(mainTime, subTime);
+
+      const contentCol = document.createElement("div");
+      contentCol.style.display = "flex";
+      contentCol.style.flexDirection = "column";
+      contentCol.style.gap = "6px";
+      contentCol.style.minWidth = "0";
+
+      const top = document.createElement("div");
+      top.className = "nv-ext-item-top";
+      const titleEl = document.createElement("div");
+      titleEl.className = "nv-ext-item-title";
+      titleEl.textContent = `${ev.gameName} · ${ev.title}`;
+      const [stText, stCls] = statusLabels[ev.status] || [ev.status, "nv-ext-badge-neutral"];
+      const badge = document.createElement("span");
+      badge.className = `nv-ext-badge ${stCls}`;
+      badge.textContent = stText;
+      top.append(titleEl, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "nv-ext-item-meta";
+      meta.textContent = `${ev.isCaptain ? "队长" : "位置"}：${ev.myRole} · 成员 ${ev.memberCount}/${ev.capacity}${ev.cancelReason ? ` · 取消原因：${ev.cancelReason}` : ""}`;
+      contentCol.append(top, meta);
+
+      if (ev.conflicts && ev.conflicts.length > 0) {
+        const warn = document.createElement("div");
+        warn.className = "nv-ext-sch-conflict";
+        warn.textContent = `时间重叠提醒：与「${ev.conflicts.map((c) => c.title).join("」「")}」存在时间交集`;
+        contentCol.append(warn);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "nv-ext-item-actions";
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "nv-ext-link-btn";
+      jumpBtn.textContent = "查看原招募 ›";
+      jumpBtn.addEventListener("click", () => {
+        closeModal(extEl("nv-ext-schedule-modal"));
+        navigateTo("postDetail", { postId: ev.postId, returnView: state.view });
+      });
+      actions.append(jumpBtn);
+
+      if (ev.isCaptain && ev.status !== "cancelled") {
+        const reschedBtn = document.createElement("button");
+        reschedBtn.type = "button";
+        reschedBtn.className = "nv-ext-link-btn";
+        reschedBtn.textContent = "调整时间";
+        reschedBtn.addEventListener("click", () => {
+          extState.scheduleReschedulingPostId = ev.postId;
+          extEl("nv-ext-sch-reschedule-title").textContent = `调整「${ev.title}」活动时间`;
+          extEl("nv-ext-sch-start-input").value = ev.startTime;
+          extEl("nv-ext-sch-end-input").value = ev.endTime;
+          extEl("nv-ext-sch-error").hidden = true;
+          extEl("nv-ext-sch-reschedule-form").hidden = false;
+          extEl("nv-ext-sch-start-input").focus();
+        });
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "nv-ext-link-btn";
+        cancelBtn.style.color = "var(--accent-danger)";
+        cancelBtn.textContent = "取消活动";
+        cancelBtn.addEventListener("click", () => {
+          openConfirm("取消本次活动", `确认将「${ev.title}」标记为已取消吗？取消后将不再触发时间冲突提醒。`, async () => {
+            const res = await api("POST", `/api/schedule/events/${ev.postId}/cancel`, { reason: "队长取消活动" });
+            if (!res.ok) {
+              showToast(formatError(res.error, res.message), "error");
+              return;
+            }
+            showToast("活动已取消。", "success");
+            await loadMySchedule();
+          });
+        });
+        actions.append(reschedBtn, cancelBtn);
+      }
+
+      if (ev.relation === "waitlisted") {
+        const leaveWlBtn = document.createElement("button");
+        leaveWlBtn.type = "button";
+        leaveWlBtn.className = "nv-ext-link-btn";
+        leaveWlBtn.style.color = "var(--accent-danger)";
+        leaveWlBtn.textContent = "退出候补";
+        leaveWlBtn.addEventListener("click", async () => {
+          const res = await api("DELETE", `/api/schedule/events/${ev.postId}/waitlist`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          showToast("已退出候补名单。", "info");
+          await loadMySchedule();
+        });
+        actions.append(leaveWlBtn);
+      }
+
+      if (ev.isCaptain && ev.waitlist && ev.waitlist.length > 0 && ev.status !== "cancelled") {
+        for (const wl of ev.waitlist) {
+          const promBtn = document.createElement("button");
+          promBtn.type = "button";
+          promBtn.className = "btn btn-outline btn-xs";
+          promBtn.disabled = ev.remainingSlots <= 0;
+          promBtn.textContent = ev.remainingSlots > 0
+            ? `转正候补 ${getUserLabel(wl.userId)} (${wl.role})`
+            : `候补中：${getUserLabel(wl.userId)}（满员待空位）`;
+          promBtn.addEventListener("click", async () => {
+            const res = await api("POST", `/api/schedule/events/${ev.postId}/waitlist/${wl.id}/promote`, {});
+            if (!res.ok) {
+              showToast(formatError(res.error, res.message), "error");
+              return;
+            }
+            showToast(`已将 ${getUserLabel(wl.userId)} 转正加入队伍。`, "success");
+            await loadMySchedule();
+          });
+          actions.append(promBtn);
+        }
+      }
+
+      contentCol.append(actions);
+      row.append(timeCol, contentCol);
+      item.append(row);
+      return item;
+    });
+    list.replaceChildren(...cards);
+  }
+
+  async function loadMySchedule() {
+    const seq = ++extState.seqs.schedule;
+    const list = extEl("nv-ext-schedule-list");
+    if (list) renderSkeletonList(list, 2);
+    const qs = extState.scheduleWeekStart ? `?weekStart=${encodeURIComponent(extState.scheduleWeekStart)}` : "";
+    const res = await api("GET", `/api/me/schedule${qs}`);
+    if (seq !== extState.seqs.schedule) return;
+    if (!res.ok) {
+      if (list) list.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), loadMySchedule));
+      return;
+    }
+    extState.scheduleData = res;
+    extState.scheduleWeekStart = res.weekStart;
+    const userIds = [];
+    for (const ev of res.events || []) {
+      userIds.push(ev.captainId);
+      for (const w of ev.waitlist || []) userIds.push(w.userId);
+    }
+    await ensureUsersLoaded(userIds);
+    if (seq !== extState.seqs.schedule) return;
+    renderScheduleView();
+  }
+
+  async function openScheduleModal() {
+    if (!requireLogin("请先登录后查看个人组队日程。", openScheduleModal)) return;
+    if (!els.profileModal.hidden) closeModal(els.profileModal);
+    const modal = extEl("nv-ext-schedule-modal");
+    if (!modal) return;
+    extEl("nv-ext-sch-error").hidden = true;
+    extEl("nv-ext-sch-reschedule-form").hidden = true;
+    extState.scheduleSelectedDay = "";
+    openModal(modal);
+    await loadMySchedule();
+  }
+
+  /* --- Module 4: Community Trust & Content Governance UI --- */
+  const EXT_SAFETY_REASON_LABELS = {
+    spam: "垃圾广告 / 刷屏",
+    harassment: "人身攻击 / 不友善",
+    spoiler: "未标注剧情剧透",
+    misinformation: "虚假或误导信息",
+    off_topic: "偏离主题",
+    other: "其他问题"
+  };
+  const EXT_SAFETY_TARGET_LABELS = {
+    post: "帖子",
+    comment: "评论",
+    vr_report: "体验报告"
+  };
+
+  function parseTargetIdInput(raw) {
+    const s = String(raw || "").trim();
+    const postLink = /#?post\/(\d+)/i.exec(s);
+    if (postLink) return Number(postLink[1]);
+    if (/^\d+$/.test(s)) return Number(s);
+    return NaN;
+  }
+
+  function appendHubContextualReportBtn(wrap, targetType, targetId, labelTitle) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nv-ext-ctx-btn";
+    btn.setAttribute("aria-label", `举报 ${labelTitle || targetId}`);
+    btn.textContent = "举报";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const hubModal = extEl("nv-ext-hub-modal");
+      if (hubModal && !hubModal.hidden) closeModal(hubModal);
+      openSafetyModal({ tab: "new-report", targetType, targetId });
+    });
+    wrap.append(btn);
+  }
+
+  function switchSafetyTab(tab) {
+    extState.safetyTab = tab;
+    document.querySelectorAll("[data-safety-tab]").forEach((t) => {
+      const active = t.dataset.safetyTab === tab;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    for (const k of ["prefs", "reports", "new-report", "privacy"]) {
+      const pane = extEl(`nv-ext-safety-pane-${k}`);
+      if (pane) pane.hidden = k !== tab;
+    }
+    extEl("nv-ext-safety-error").hidden = true;
+  }
+
+  function renderSafetyPrefs() {
+    const prefs = extState.safetyPrefs;
+    const blockedList = extEl("nv-ext-blocked-users-list");
+    const hiddenList = extEl("nv-ext-hidden-posts-list");
+    if (!prefs || !blockedList || !hiddenList) return;
+    extEl("nv-ext-spoiler-mode").value = prefs.spoilerMode || "hide";
+
+    if (prefs.blockedUserIds.length === 0) {
+      const e = document.createElement("div");
+      e.className = "nv-ext-empty";
+      e.textContent = "当前没有屏蔽的玩家。";
+      blockedList.replaceChildren(e);
+    } else {
+      blockedList.replaceChildren(...prefs.blockedUserIds.map((uid) => {
+        const row = document.createElement("div");
+        row.className = "nv-ext-kv-row";
+        const name = document.createElement("span");
+        name.className = "nv-ext-item-title";
+        name.textContent = `${getUserLabel(uid)} (ID #${uid})`;
+        const unBtn = document.createElement("button");
+        unBtn.type = "button";
+        unBtn.className = "btn btn-outline btn-xs";
+        unBtn.textContent = "取消屏蔽";
+        unBtn.addEventListener("click", async () => {
+          const res = await api("DELETE", `/api/me/safety/blocks/${uid}`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          extState.safetyPrefs = res.preferences;
+          renderSafetyPrefs();
+          showToast("已取消屏蔽。", "info");
+        });
+        row.append(name, unBtn);
+        return row;
+      }));
+    }
+
+    if (prefs.hiddenPostIds.length === 0) {
+      const e = document.createElement("div");
+      e.className = "nv-ext-empty";
+      e.textContent = "当前没有隐藏的帖子。";
+      hiddenList.replaceChildren(e);
+    } else {
+      hiddenList.replaceChildren(...prefs.hiddenPostIds.map((pid) => {
+        const row = document.createElement("div");
+        row.className = "nv-ext-kv-row";
+        const name = document.createElement("span");
+        name.className = "nv-ext-item-title";
+        name.textContent = `帖子 #${pid}`;
+        const unBtn = document.createElement("button");
+        unBtn.type = "button";
+        unBtn.className = "btn btn-outline btn-xs";
+        unBtn.textContent = "恢复显示";
+        unBtn.addEventListener("click", async () => {
+          const res = await api("DELETE", `/api/me/safety/hidden-posts/${pid}`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          extState.safetyPrefs = res.preferences;
+          renderSafetyPrefs();
+          showToast("已恢复帖子显示。", "info");
+        });
+        row.append(name, unBtn);
+        return row;
+      }));
+    }
+  }
+
+  function renderSafetyReports() {
+    const list = extEl("nv-ext-safety-reports-list");
+    if (!list) return;
+    if (extState.safetyReports.length === 0) {
+      const e = document.createElement("div");
+      e.className = "nv-ext-empty";
+      e.textContent = "你还没有提交过举报记录。";
+      list.replaceChildren(e);
+      return;
+    }
+    list.replaceChildren(...extState.safetyReports.map((r) => {
+      const item = document.createElement("article");
+      item.className = "nv-ext-item";
+      const top = document.createElement("div");
+      top.className = "nv-ext-item-top";
+      const title = document.createElement("div");
+      title.className = "nv-ext-item-title";
+      title.textContent = `举报 #${r.id} · ${EXT_SAFETY_TARGET_LABELS[r.targetType] || r.targetType} #${r.targetId}`;
+      const badge = document.createElement("span");
+      badge.className = "nv-ext-badge " + (r.targetAvailable ? "nv-ext-badge-warn" : "nv-ext-badge-neutral");
+      badge.textContent = r.targetAvailable ? "已提交 · 待处理" : "目标内容已删除";
+      top.append(title, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "nv-ext-item-meta";
+      meta.textContent = `原因：${EXT_SAFETY_REASON_LABELS[r.reason] || r.reason} · ${formatExtTime(r.createdAt)}`;
+      item.append(top, meta);
+
+      if (r.targetPreview) {
+        const prev = document.createElement("p");
+        prev.className = "nv-ext-meta";
+        prev.textContent = `对象摘要：${r.targetPreview}`;
+        item.append(prev);
+      }
+      if (r.detail) {
+        const body = document.createElement("p");
+        body.className = "nv-ext-item-body";
+        body.textContent = r.detail;
+        item.append(body);
+      }
+      return item;
+    }));
+  }
+
+  async function loadSafetyData() {
+    const seq = ++extState.seqs.safety;
+    const [prefsRes, repsRes] = await Promise.all([
+      api("GET", "/api/me/safety/preferences"),
+      api("GET", "/api/me/safety/reports")
+    ]);
+    if (seq !== extState.seqs.safety) return;
+    if (prefsRes.ok) {
+      extState.safetyPrefs = prefsRes.preferences;
+      await ensureUsersLoaded(prefsRes.preferences.blockedUserIds || []);
+      if (seq !== extState.seqs.safety) return;
+      renderSafetyPrefs();
+    }
+    if (repsRes.ok) {
+      extState.safetyReports = repsRes.reports || [];
+      renderSafetyReports();
+    }
+  }
+
+  async function openSafetyModal(options = {}) {
+    if (!requireLogin("请先登录后管理安全与隐私设置。", () => openSafetyModal(options))) return;
+    if (!els.profileModal.hidden) closeModal(els.profileModal);
+    const modal = extEl("nv-ext-safety-modal");
+    if (!modal) return;
+    switchSafetyTab(options.tab || "prefs");
+    if (options.targetType) extEl("nv-ext-rep-target-type").value = options.targetType;
+    if (options.targetId) extEl("nv-ext-rep-target-id").value = String(options.targetId);
+    openModal(modal);
+    await loadSafetyData();
+  }
+
+  /* --- Module 5: Game Subscriptions & Personal Feed UI --- */
+  const EXT_FEED_TYPE_LABELS = {
+    POST_CREATED: "新讨论",
+    SQUAD_CREATED: "新组队招募",
+    COMMENT_CREATED: "讨论新回复",
+    ANSWER_ACCEPTED: "最佳答案已采纳",
+    RECRUIT_STATUS_CHANGED: "招募状态变更",
+    SCHEDULE_UPDATED: "活动时间调整",
+    SCHEDULE_CANCELLED: "活动已取消",
+    VR_REPORT_CREATED: "新体验报告"
+  };
+
+  function buildHubSubscribeButton(hubData) {
+    const gid = hubData.game.id;
+    const isSub = Boolean(hubData.viewer && hubData.viewer.subscribed);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-xs nv-ext-sub-btn " + (isSub ? "btn-primary" : "btn-outline");
+    btn.setAttribute("aria-pressed", String(isSub));
+    btn.setAttribute("aria-label", isSub ? `取消订阅 ${hubData.game.name}` : `订阅 ${hubData.game.name}`);
+    btn.textContent = isSub ? "★ 已订阅" : "☆ 订阅游戏";
+    btn.addEventListener("click", async () => {
+      if (!requireLogin("请先登录后订阅游戏动态。", () => openGameHubModal(gid))) return;
+      btn.disabled = true;
+      const res = isSub
+        ? await api("DELETE", `/api/me/game-subscriptions/${gid}`, {})
+        : await api("POST", "/api/me/game-subscriptions", { gameId: gid });
+      btn.disabled = false;
+      if (!res.ok) {
+        showToast(formatError(res.error, res.message), "error");
+        return;
+      }
+      extState.subscribedGameIds = new Set(res.gameIds || []);
+      showToast(isSub ? `已取消订阅《${hubData.game.name}》。` : `已订阅《${hubData.game.name}》动态！`, isSub ? "info" : "success");
+      await loadGameHubData(gid);
+    });
+    return btn;
+  }
+
+  function switchFeedTab(tab) {
+    extState.feedTab = tab;
+    document.querySelectorAll("[data-feed-tab]").forEach((t) => {
+      const active = t.dataset.feedTab === tab;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    const streamPane = extEl("nv-ext-feed-pane-stream");
+    const subsPane = extEl("nv-ext-feed-pane-subs");
+    if (streamPane) streamPane.hidden = tab !== "stream";
+    if (subsPane) subsPane.hidden = tab !== "subs";
+  }
+
+  function renderSubsList() {
+    const list = extEl("nv-ext-subs-list");
+    if (!list) return;
+    const rows = state.games.map((g) => {
+      const row = document.createElement("div");
+      row.className = "nv-ext-sub-row";
+      const left = document.createElement("div");
+      left.className = "nv-ext-sub-left";
+      const img = document.createElement("img");
+      img.className = "nv-ext-sub-thumb";
+      img.src = getGameCoverUrl(g.id);
+      img.alt = "";
+      const info = document.createElement("div");
+      info.className = "nv-ext-row-main";
+      const name = document.createElement("span");
+      name.className = "nv-ext-row-label";
+      name.textContent = g.name;
+      const desc = document.createElement("span");
+      desc.className = "nv-ext-row-desc";
+      desc.textContent = `${g.genre} · ${(g.tags || []).join(" / ")}`;
+      info.append(name, desc);
+      left.append(img, info);
+
+      const right = document.createElement("div");
+      right.className = "nv-ext-head-actions";
+      const hubLink = document.createElement("button");
+      hubLink.type = "button";
+      hubLink.className = "nv-ext-link-btn";
+      hubLink.textContent = "社区中心";
+      hubLink.addEventListener("click", () => {
+        closeModal(extEl("nv-ext-feed-modal"));
+        openGameHubModal(g.id);
+      });
+
+      const isSub = extState.subscribedGameIds.has(g.id);
+      const subBtn = document.createElement("button");
+      subBtn.type = "button";
+      subBtn.className = "btn btn-xs " + (isSub ? "btn-primary" : "btn-outline");
+      subBtn.setAttribute("aria-pressed", String(isSub));
+      subBtn.textContent = isSub ? "已订阅" : "订阅";
+      subBtn.addEventListener("click", async () => {
+        subBtn.disabled = true;
+        const res = isSub
+          ? await api("DELETE", `/api/me/game-subscriptions/${g.id}`, {})
+          : await api("POST", "/api/me/game-subscriptions", { gameId: g.id });
+        subBtn.disabled = false;
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        extState.subscribedGameIds = new Set(res.gameIds || []);
+        renderSubsList();
+        await loadPersonalFeed(false);
+        showToast(isSub ? `已取消订阅《${g.name}》。` : `已订阅《${g.name}》。`, isSub ? "info" : "success");
+      });
+
+      right.append(hubLink, subBtn);
+      row.append(left, right);
+      return row;
+    });
+    list.replaceChildren(...rows);
+  }
+
+  function renderFeedList() {
+    const list = extEl("nv-ext-feed-list");
+    const unreadLabel = extEl("nv-ext-feed-unread-label");
+    if (unreadLabel) {
+      unreadLabel.textContent = extState.feedUnreadCount > 0 ? `${extState.feedUnreadCount} 条未读动态` : "全部动态已读";
+    }
+    if (!list) return;
+    if (extState.feedItems.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = extState.subscribedGameIds.size === 0
+        ? "暂无动态。切换到「我的游戏订阅」订阅你常玩的游戏，或关注感兴趣的帖子。"
+        : "当前分类下暂无新的真实社区动态。";
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...extState.feedItems.map((it) => {
+      const item = document.createElement("article");
+      item.className = "nv-ext-item";
+      const top = document.createElement("div");
+      top.className = "nv-ext-item-top";
+      const title = document.createElement("div");
+      title.className = "nv-ext-item-title";
+      if (!it.isRead) {
+        const dot = document.createElement("span");
+        dot.className = "nv-ext-feed-unread-dot";
+        dot.setAttribute("aria-label", "未读");
+        title.append(dot);
+      }
+      title.append(document.createTextNode(`${it.gameName} · ${it.title}`));
+      const badge = document.createElement("span");
+      badge.className = "nv-ext-badge " + (it.hasSpoiler ? "nv-ext-badge-warn" : "nv-ext-badge-neutral");
+      badge.textContent = it.hasSpoiler ? "含剧透 · 体验报告" : (EXT_FEED_TYPE_LABELS[it.type] || it.type);
+      top.append(title, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "nv-ext-item-meta";
+      meta.textContent = `${getUserLabel(it.actorId)} · ${formatExtTime(it.createdAt)}`;
+
+      const body = document.createElement("p");
+      body.className = "nv-ext-item-body";
+      body.textContent = it.summary;
+
+      const actions = document.createElement("div");
+      actions.className = "nv-ext-item-actions";
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "nv-ext-link-btn";
+      openBtn.textContent = it.postId ? "查看原文 ›" : "前往游戏社区 ›";
+      openBtn.addEventListener("click", async () => {
+        if (!it.isRead) {
+          await api("POST", "/api/me/feed/read", { ids: [it.id] }, { ignoreTokenInvalidation: true });
+          it.isRead = true;
+          extState.feedUnreadCount = Math.max(0, extState.feedUnreadCount - 1);
+        }
+        closeModal(extEl("nv-ext-feed-modal"));
+        if (it.postId) {
+          navigateTo("postDetail", { postId: it.postId, commentId: it.commentId || null, returnView: state.view });
+        } else {
+          openGameHubModal(it.gameId);
+        }
+      });
+      actions.append(openBtn);
+
+      if (!it.isRead) {
+        const rdBtn = document.createElement("button");
+        rdBtn.type = "button";
+        rdBtn.className = "nv-ext-link-btn";
+        rdBtn.textContent = "标为已读";
+        rdBtn.addEventListener("click", async () => {
+          const res = await api("POST", "/api/me/feed/read", { ids: [it.id] });
+          if (!res.ok) return;
+          it.isRead = true;
+          extState.feedUnreadCount = res.unreadCount;
+          renderFeedList();
+        });
+        actions.append(rdBtn);
+      }
+
+      item.append(top, meta, body, actions);
+      return item;
+    }));
+  }
+
+  async function loadPersonalFeed(incremental = false) {
+    const seq = ++extState.seqs.feed;
+    const list = extEl("nv-ext-feed-list");
+    if (!incremental && list) renderSkeletonList(list, 2);
+
+    const params = new URLSearchParams();
+    if (extState.feedCategory !== "all") params.set("category", extState.feedCategory);
+    if (incremental && extState.feedLatestId > 0) params.set("afterId", String(extState.feedLatestId));
+
+    const res = await api("GET", `/api/me/feed?${params.toString()}`);
+    if (seq !== extState.seqs.feed) return;
+    if (!res.ok) {
+      if (!incremental && list) list.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), () => loadPersonalFeed(false)));
+      return;
+    }
+
+    extState.subscribedGameIds = new Set(res.subscribedGameIds || []);
+    extState.feedUnreadCount = res.unreadCount || 0;
+    extState.feedLatestId = Math.max(extState.feedLatestId, res.latestEventId || 0);
+
+    if (incremental) {
+      const existingIds = new Set(extState.feedItems.map((x) => x.id));
+      const fresh = (res.items || []).filter((x) => !existingIds.has(x.id));
+      extState.feedItems = [...fresh, ...extState.feedItems];
+      if (fresh.length > 0) showToast(`已拉取 ${fresh.length} 条新动态。`, "success");
+      else showToast("已是最新动态。", "info");
+    } else {
+      extState.feedItems = res.items || [];
+    }
+
+    await ensureUsersLoaded(extState.feedItems.map((x) => x.actorId));
+    if (seq !== extState.seqs.feed) return;
+    renderSubsList();
+    renderFeedList();
+  }
+
+  async function openFeedModal() {
+    if (!requireLogin("请先登录后查看游戏订阅与个人动态。", openFeedModal)) return;
+    const modal = extEl("nv-ext-feed-modal");
+    if (!modal) return;
+    switchFeedTab("stream");
+    extState.feedLatestId = 0;
+    openModal(modal);
+    await loadPersonalFeed(false);
+  }
+
+  function bindExtEvents() {
+    const openFeedBtn = extEl("nv-ext-open-feed-btn");
+    if (openFeedBtn) {
+      openFeedBtn.addEventListener("click", () => openFeedModal());
+    }
+    document.querySelectorAll("[data-feed-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => switchFeedTab(tab.dataset.feedTab));
+    });
+    document.querySelectorAll("[data-feed-cat]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        extState.feedCategory = tab.dataset.feedCat;
+        document.querySelectorAll("[data-feed-cat]").forEach((t) => {
+          const active = t.dataset.feedCat === extState.feedCategory;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        extState.feedLatestId = 0;
+        loadPersonalFeed(false);
+      });
+    });
+    const feedRefreshBtn = extEl("nv-ext-feed-refresh");
+    if (feedRefreshBtn) {
+      feedRefreshBtn.addEventListener("click", () => loadPersonalFeed(extState.feedLatestId > 0));
+    }
+    const feedReadAllBtn = extEl("nv-ext-feed-read-all");
+    if (feedReadAllBtn) {
+      feedReadAllBtn.addEventListener("click", async () => {
+        const res = await api("POST", "/api/me/feed/read", { all: true });
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        extState.feedUnreadCount = res.unreadCount;
+        extState.feedItems.forEach((it) => { it.isRead = true; });
+        renderFeedList();
+        showToast("所有动态已标为已读（不影响原通知未读数）。", "success");
+      });
+    }
+
+    const openSafetyBtn = extEl("nv-ext-open-safety-btn");
+    if (openSafetyBtn) {
+      openSafetyBtn.addEventListener("click", () => openSafetyModal({ tab: "prefs" }));
+    }
+    document.querySelectorAll("[data-safety-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => switchSafetyTab(tab.dataset.safetyTab));
+    });
+    const saveSpoilerBtn = extEl("nv-ext-save-spoiler-btn");
+    if (saveSpoilerBtn) {
+      saveSpoilerBtn.addEventListener("click", async () => {
+        const res = await api("PATCH", "/api/me/safety/preferences", {
+          spoilerMode: extEl("nv-ext-spoiler-mode").value
+        });
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        extState.safetyPrefs = res.preferences;
+        showToast("剧透偏好已保存（作用于新增体验报告与社区中心）。", "success");
+      });
+    }
+    const blockForm = extEl("nv-ext-block-user-form");
+    if (blockForm) {
+      blockForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        err.hidden = true;
+        const uid = Number(extEl("nv-ext-block-user-input").value.trim());
+        const res = await api("POST", "/api/me/safety/blocks", { userId: uid });
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extEl("nv-ext-block-user-input").value = "";
+        extState.safetyPrefs = res.preferences;
+        await ensureUsersLoaded(res.preferences.blockedUserIds || []);
+        renderSafetyPrefs();
+        showToast("已加入屏蔽列表（仅作用于新增视图）。", "success");
+      });
+    }
+    const hidePostForm = extEl("nv-ext-hide-post-form");
+    if (hidePostForm) {
+      hidePostForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        err.hidden = true;
+        const pid = parseTargetIdInput(extEl("nv-ext-hide-post-input").value);
+        const res = await api("POST", "/api/me/safety/hidden-posts", { postId: pid });
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extEl("nv-ext-hide-post-input").value = "";
+        extState.safetyPrefs = res.preferences;
+        renderSafetyPrefs();
+        showToast("已隐藏该帖子（仅作用于新增视图）。", "success");
+      });
+    }
+    const safetyRefRep = extEl("nv-ext-safety-refresh-reports");
+    if (safetyRefRep) {
+      safetyRefRep.addEventListener("click", loadSafetyData);
+    }
+    const safetyRepForm = extEl("nv-ext-safety-report-form");
+    if (safetyRepForm) {
+      safetyRepForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        const btn = extEl("nv-ext-safety-submit-report");
+        err.hidden = true;
+        const targetId = parseTargetIdInput(extEl("nv-ext-rep-target-id").value);
+        if (!Number.isInteger(targetId) || targetId < 1) {
+          err.textContent = "请输入有效的正整数对象 ID 或帖子链接（如 #post/1）。";
+          err.hidden = false;
+          return;
+        }
+        btn.disabled = true;
+        const res = await api("POST", "/api/me/safety/reports", {
+          targetType: extEl("nv-ext-rep-target-type").value,
+          targetId,
+          reason: extEl("nv-ext-rep-reason").value,
+          detail: extEl("nv-ext-rep-detail").value
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extEl("nv-ext-rep-target-id").value = "";
+        extEl("nv-ext-rep-detail").value = "";
+        showToast("举报已提交（当前状态：已提交 · 待处理）。", "success");
+        await loadSafetyData();
+        switchSafetyTab("reports");
+      });
+    }
+    const clearPrivForm = extEl("nv-ext-clear-private-form");
+    if (clearPrivForm) {
+      clearPrivForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        err.hidden = true;
+        const scopes = Array.from(clearPrivForm.querySelectorAll('input[name="nv-ext-clear-scope"]:checked')).map((c) => c.value);
+        if (scopes.length === 0) {
+          err.textContent = "请至少选择一项要清理的新增私有数据。";
+          err.hidden = false;
+          return;
+        }
+        openConfirm("清理新增私有数据", "仅清理你勾选的本轮新增私有数据，不会影响原有浏览记录、关注、收藏、草稿与私聊。确定继续吗？", async () => {
+          const res = await api("POST", "/api/me/safety/clear-private-data", { scopes });
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          clearPrivForm.querySelectorAll('input[name="nv-ext-clear-scope"]').forEach((c) => { c.checked = false; });
+          if (scopes.includes("vr_device")) extState.vrDevice = null;
+          await loadSafetyData();
+          showToast("所选新增私有数据已清理。", "success");
+        });
+      });
+    }
+
+    const openScheduleBtn = extEl("nv-ext-open-schedule-btn");
+    if (openScheduleBtn) {
+      openScheduleBtn.addEventListener("click", () => openScheduleModal());
+    }
+    const schPrev = extEl("nv-ext-sch-prev-week");
+    if (schPrev) {
+      schPrev.addEventListener("click", () => {
+        if (!extState.scheduleWeekStart) return;
+        extState.scheduleWeekStart = shiftDateStr(extState.scheduleWeekStart, -7);
+        extState.scheduleSelectedDay = "";
+        loadMySchedule();
+      });
+    }
+    const schThis = extEl("nv-ext-sch-this-week");
+    if (schThis) {
+      schThis.addEventListener("click", () => {
+        extState.scheduleWeekStart = "";
+        extState.scheduleSelectedDay = "";
+        loadMySchedule();
+      });
+    }
+    const schNext = extEl("nv-ext-sch-next-week");
+    if (schNext) {
+      schNext.addEventListener("click", () => {
+        if (!extState.scheduleWeekStart) return;
+        extState.scheduleWeekStart = shiftDateStr(extState.scheduleWeekStart, 7);
+        extState.scheduleSelectedDay = "";
+        loadMySchedule();
+      });
+    }
+    const schClearDay = extEl("nv-ext-sch-clear-day");
+    if (schClearDay) {
+      schClearDay.addEventListener("click", () => {
+        extState.scheduleSelectedDay = "";
+        renderScheduleView();
+      });
+    }
+    document.querySelectorAll("[data-sch-status]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        extState.scheduleStatusFilter = tab.dataset.schStatus;
+        document.querySelectorAll("[data-sch-status]").forEach((t) => {
+          const active = t.dataset.schStatus === extState.scheduleStatusFilter;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        renderScheduleView();
+      });
+    });
+    const schReschedCancel = extEl("nv-ext-sch-reschedule-cancel");
+    if (schReschedCancel) {
+      schReschedCancel.addEventListener("click", () => {
+        extEl("nv-ext-sch-reschedule-form").hidden = true;
+        extEl("nv-ext-sch-error").hidden = true;
+        extState.scheduleReschedulingPostId = null;
+      });
+    }
+    const schReschedForm = extEl("nv-ext-sch-reschedule-form");
+    if (schReschedForm) {
+      schReschedForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const postId = extState.scheduleReschedulingPostId;
+        if (!postId) return;
+        const err = extEl("nv-ext-sch-error");
+        const btn = extEl("nv-ext-sch-reschedule-submit");
+        err.hidden = true;
+        btn.disabled = true;
+        const res = await api("PATCH", `/api/schedule/events/${postId}/time`, {
+          startTime: extEl("nv-ext-sch-start-input").value,
+          endTime: extEl("nv-ext-sch-end-input").value
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        schReschedForm.hidden = true;
+        extState.scheduleReschedulingPostId = null;
+        showToast("活动时间已更新。", "success");
+        await loadMySchedule();
+      });
+    }
+    const schIcsBtn = extEl("nv-ext-sch-export-ics");
+    if (schIcsBtn) {
+      schIcsBtn.addEventListener("click", async () => {
+        const res = await api("GET", "/api/me/schedule/ics");
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        if (res.eventCount === 0) {
+          showToast("暂无已确认的活动可导出。", "info");
+          return;
+        }
+        const blob = new Blob([res.ics], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = res.filename || "netvios-schedule.ics";
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`已导出 ${res.eventCount} 条日程到日历文件。`, "success");
+      });
+    }
+
+    const openVrBtn = extEl("nv-ext-open-vr-btn");
+    if (openVrBtn) {
+      openVrBtn.addEventListener("click", () => openVrModal());
+    }
+    const forumHubBtn = extEl("nv-ext-forum-hub-btn");
+    if (forumHubBtn) {
+      forumHubBtn.addEventListener("click", () => {
+        if (state.forumFilter.gameId) openGameHubModal(Number(state.forumFilter.gameId));
+      });
+    }
+
+    const editToggle = extEl("nv-ext-vr-edit-toggle");
+    if (editToggle) {
+      editToggle.addEventListener("click", () => {
+        const form = extEl("nv-ext-vr-profile-form");
+        const nextHidden = !form.hidden;
+        form.hidden = nextHidden;
+        extEl("nv-ext-vr-profile-error").hidden = true;
+        if (!nextHidden) {
+          fillVrProfileForm(extState.vrDevice);
+          extEl("nv-ext-vr-headset").focus();
+        }
+      });
+    }
+
+    const cancelEdit = extEl("nv-ext-vr-cancel-edit");
+    if (cancelEdit) {
+      cancelEdit.addEventListener("click", () => {
+        extEl("nv-ext-vr-profile-form").hidden = true;
+        extEl("nv-ext-vr-profile-error").hidden = true;
+      });
+    }
+
+    const clearBtn = extEl("nv-ext-vr-clear-btn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        openConfirm("清空设备档案", "确认清空当前 VR 设备档案并恢复默认私有状态吗？", async () => {
+          const res = await api("DELETE", "/api/me/vr-device", {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          extState.vrDevice = res.device;
+          renderVrDeviceSummary();
+          fillVrProfileForm(res.device);
+          extEl("nv-ext-vr-profile-form").hidden = true;
+          showToast("设备档案已清空。", "success");
+        });
+      });
+    }
+
+    const profileForm = extEl("nv-ext-vr-profile-form");
+    if (profileForm) {
+      profileForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-vr-profile-error");
+        const btn = extEl("nv-ext-vr-save-btn");
+        err.hidden = true;
+        btn.disabled = true;
+        const res = await api("PATCH", "/api/me/vr-device", {
+          headsetModel: extEl("nv-ext-vr-headset").value,
+          connectionMode: extEl("nv-ext-vr-conn").value,
+          playPosture: extEl("nv-ext-vr-posture").value,
+          locomotionPref: extEl("nv-ext-vr-locomotion").value,
+          playSpace: extEl("nv-ext-vr-space").value,
+          comfortPrefs: Array.from(extState.vrComfortDraft),
+          note: extEl("nv-ext-vr-note").value,
+          visibility: extEl("nv-ext-vr-visibility").value
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extState.vrDevice = res.device;
+        renderVrDeviceSummary();
+        profileForm.hidden = true;
+        showToast("VR 设备档案已保存。", "success");
+      });
+    }
+
+    document.querySelectorAll("[data-vr-scope]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        extState.vrScope = tab.dataset.vrScope;
+        document.querySelectorAll("[data-vr-scope]").forEach((t) => {
+          const active = t.dataset.vrScope === extState.vrScope;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        loadVrReports();
+      });
+    });
+
+    const newRepBtn = extEl("nv-ext-vr-new-report-btn");
+    if (newRepBtn) {
+      newRepBtn.addEventListener("click", () => openVrReportEditor(null));
+    }
+    const cancelRepBtn = extEl("nv-ext-vr-report-cancel");
+    if (cancelRepBtn) {
+      cancelRepBtn.addEventListener("click", () => {
+        extEl("nv-ext-vr-report-form").hidden = true;
+        extEl("nv-ext-vr-report-error").hidden = true;
+        extState.vrEditingReportId = null;
+      });
+    }
+    const repSummary = extEl("nv-ext-rep-summary");
+    if (repSummary) {
+      repSummary.addEventListener("input", () => {
+        updateCharCounter(repSummary, extEl("nv-ext-rep-summary-count"), 1000);
+      });
+    }
+    const repForm = extEl("nv-ext-vr-report-form");
+    if (repForm) {
+      repForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-vr-report-error");
+        const btn = extEl("nv-ext-rep-submit-btn");
+        err.hidden = true;
+        btn.disabled = true;
+        const tags = String(extEl("nv-ext-rep-tags").value || "")
+          .split(/[\s,，、;；]+/)
+          .map((t) => t.replace(/^#+/, "").trim())
+          .filter(Boolean);
+        const rawPid = extEl("nv-ext-rep-post-id").value.trim();
+        const payload = {
+          gameId: Number(extEl("nv-ext-rep-game").value),
+          headsetModel: extEl("nv-ext-rep-headset").value,
+          connectionMode: extEl("nv-ext-rep-conn").value,
+          playPosture: extEl("nv-ext-rep-posture").value,
+          tags,
+          postId: rawPid ? Number(rawPid) : null,
+          summary: extEl("nv-ext-rep-summary").value,
+          hasSpoiler: Boolean(extEl("nv-ext-rep-spoiler").checked)
+        };
+        const editingId = extState.vrEditingReportId;
+        const res = editingId
+          ? await api("PATCH", `/api/vr-reports/${editingId}`, payload)
+          : await api("POST", "/api/vr-reports", payload);
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        repForm.hidden = true;
+        extState.vrEditingReportId = null;
+        showToast(editingId ? "体验报告已更新。" : "体验报告已发布。", "success");
+        await loadVrReports();
+      });
+    }
+
+    const filterGame = extEl("nv-ext-vr-filter-game");
+    if (filterGame) {
+      filterGame.addEventListener("change", () => {
+        extState.vrFilter.gameId = filterGame.value;
+        loadVrReports();
+      });
+    }
+    const filterHeadset = extEl("nv-ext-vr-filter-headset");
+    if (filterHeadset) {
+      let timer = null;
+      filterHeadset.addEventListener("input", () => {
+        extState.vrFilter.headset = filterHeadset.value;
+        clearTimeout(timer);
+        timer = setTimeout(loadVrReports, 180);
+      });
+    }
+    const filterTag = extEl("nv-ext-vr-filter-tag");
+    if (filterTag) {
+      filterTag.addEventListener("change", () => {
+        extState.vrFilter.tag = filterTag.value;
+        loadVrReports();
+      });
+    }
+    const filterReset = extEl("nv-ext-vr-filter-reset");
+    if (filterReset) {
+      filterReset.addEventListener("click", () => {
+        extState.vrFilter = { gameId: "", headset: "", tag: "" };
+        if (filterGame) filterGame.value = "";
+        if (filterHeadset) filterHeadset.value = "";
+        if (filterTag) filterTag.value = "";
+        loadVrReports();
+      });
+    }
+  }
+
+  bindExtEvents();
   init();
 })();
