@@ -28,8 +28,8 @@
       "boardRecall": 1,
       "boardF1": 1,
       "unwantedRecRateFpr": 0,
-      "elapsedMs": 0.697,
-      "avgLatencyMs": 0.0349,
+      "elapsedMs": 0.63,
+      "avgLatencyMs": 0.0315,
       "byCategory": {
         "game_and_board": {
           "total": 7,
@@ -84,8 +84,8 @@
       "boardRecall": 1,
       "boardF1": 1,
       "unwantedRecRateFpr": 0,
-      "elapsedMs": 0.241,
-      "avgLatencyMs": 0.006,
+      "elapsedMs": 0.256,
+      "avgLatencyMs": 0.0064,
       "byCategory": {
         "game_and_board": {
           "total": 14,
@@ -126,22 +126,22 @@
       "name": "Post Placement Frozen Independent Holdout Set (N=40)",
       "frozen": true,
       "total": 40,
-      "exact": 39,
-      "exactRate": 0.975,
+      "exact": 40,
+      "exactRate": 1,
       "gameCorrect": 40,
       "gameAccuracy": 1,
       "confusion": {
-        "tp": 21,
+        "tp": 22,
         "fp": 0,
-        "fn": 1,
+        "fn": 0,
         "tn": 18
       },
       "boardPrecision": 1,
-      "boardRecall": 0.9545454545454546,
-      "boardF1": 0.9767441860465117,
+      "boardRecall": 1,
+      "boardF1": 1,
       "unwantedRecRateFpr": 0,
-      "elapsedMs": 0.342,
-      "avgLatencyMs": 0.0086,
+      "elapsedMs": 0.314,
+      "avgLatencyMs": 0.0078,
       "byCategory": {
         "unseen_positive": {
           "total": 14,
@@ -173,25 +173,10 @@
         },
         "oov_boundary": {
           "total": 3,
-          "exact": 2
+          "exact": 3
         }
       },
-      "misses": [
-        {
-          "id": "H33",
-          "category": "oov_boundary",
-          "title": "远征队缺奶妈，今晚八点发车",
-          "expected": {
-            "gameId": null,
-            "boardId": 4
-          },
-          "actual": {
-            "gameId": null,
-            "boardId": null
-          },
-          "reasons": []
-        }
-      ]
+      "misses": []
     },
     "xiaohe": {
       "name": "Xiaohe Multi-Turn Local NLU Dialogue Benchmark (12 Scenarios / 26 Turns)",
@@ -201,8 +186,8 @@
       "turnsTotal": 26,
       "turnsPassed": 26,
       "turnPassRate": 1,
-      "elapsedMs": 4.594,
-      "avgTurnLatencyMs": 0.1767,
+      "elapsedMs": 4.441,
+      "avgTurnLatencyMs": 0.1708,
       "scenarios": [
         {
           "id": "D01",
