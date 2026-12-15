@@ -1354,7 +1354,7 @@
   }
 
   function getGameCoverUrl(gameId) {
-    return `/assets/covers/game-${gameId}.jpg`;
+    return `./assets/covers/game-${gameId}.jpg`;
   }
 
   function avatarColorFor(userId) {

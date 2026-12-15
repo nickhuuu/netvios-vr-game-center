@@ -1615,7 +1615,7 @@ img {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: url("/assets/covers/game-103.jpg");
+  background-image: url("../assets/covers/game-103.jpg");
   background-size: cover;
   background-position: center 32%;
   opacity: 0.84;
@@ -4959,15 +4959,15 @@ img {
 }
 
 /* Vios scenes use the local game art with a dark reading area. */
-#view-following { --scene: url("/assets/covers/game-103.jpg"); }
-#view-bookmarks { --scene: url("/assets/covers/game-108.jpg"); }
-#view-chats { --scene: url("/assets/covers/game-106.jpg"); }
-#view-notifications { --scene: url("/assets/covers/game-105.jpg"); }
+#view-following { --scene: url("../assets/covers/game-103.jpg"); }
+#view-bookmarks { --scene: url("../assets/covers/game-108.jpg"); }
+#view-chats { --scene: url("../assets/covers/game-106.jpg"); }
+#view-notifications { --scene: url("../assets/covers/game-105.jpg"); }
 .empty-hero, .chat-bot-banner, .mascot-auth-stage, .picker-stage, .vios-top {
   background:
     radial-gradient(ellipse 28% 100% at 10% 40%, #02d6ff38, transparent),
     linear-gradient(95deg, #0c2139 4%, #0a162cef 36%, #101932d9 55%, #0a163532 100%),
-    var(--scene, url("/assets/covers/game-101.jpg")) right 48% / cover;
+    var(--scene, url("../assets/covers/game-101.jpg")) right 48% / cover;
   border-color: #7ecbff47;
   isolation: isolate;
   overflow: hidden;
@@ -5344,7 +5344,7 @@ img {
     background:
       radial-gradient(ellipse at 15% 40%, #00609861, transparent 50%),
       linear-gradient(90deg,#0c1c3aa8,#071530e0 55%,#071530a6),
-      var(--scene, url("/assets/covers/game-101.jpg")) center / cover;
+      var(--scene, url("../assets/covers/game-101.jpg")) center / cover;
   }
   #vios-modal { padding: 8px; }
   .vios-panel { width: 100%; max-height: calc(100dvh - 16px); }
