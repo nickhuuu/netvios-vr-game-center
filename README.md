@@ -104,7 +104,7 @@ cd netvios-vr-game-center
 node main.js
 ```
 
-看到 `Game forum listening on 8000` 后，浏览器访问 👉 **http://127.0.0.1:8000**（如需换端口：macOS/Linux `PORT=8080 node main.js`，Windows PowerShell `$env:PORT=8080; node main.js`）。
+看到 `Game forum listening on 8000` 后，浏览器访问 👉 `http://127.0.0.1:8000` （如需换端口：macOS/Linux `PORT=8080 node main.js`，Windows PowerShell `$env:PORT=8080; node main.js`）。
 
 > 本服务采用 `sessionStorage` 标签页级会话隔离，直接在同一浏览器开**两个标签页**即可完整实测双账号发帖、审批组队、私聊自动已读与通知联动；页面底部「重置数据」可一键还原初始空库。
 
