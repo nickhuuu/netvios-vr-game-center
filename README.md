@@ -90,23 +90,163 @@
 
 ---
 
-## 快速开始（一条命令启动）
+## 快速开始（Windows / macOS 分步指南）
 
 ### 环境要求
-- **Node.js 20+**（必需，仅使用 Node 内置模块，**无需 `npm install`**）
-- **Python 3.9+**（可选，运行自动化契约测试，仅使用 Python 标准库）
 
-### 启动正式服务
+| 工具 | 最低版本 | 用途 | 备注 |
+| --- | --- | --- | --- |
+| **Node.js** | `20.0+`（推荐 LTS） | 运行服务端与 Web 页面 | 必需，仅使用 Node 内置模块，**无需安装 npm 依赖** |
+| **Python** | `3.9+` | 运行自动化契约自测脚本 | 可选，仅使用 Python 标准库 |
+
+> 可在终端输入 `node -v` 检查 Node.js 版本；若未安装，请从 [Node.js 官网](https://nodejs.org/) 下载 LTS 版本安装。
+
+---
+
+### Windows 使用指南
+
+> 打开 **PowerShell**（Win + X → 终端 / PowerShell）或 **命令提示符（CMD）**，按顺序执行：
+
+#### 1. 克隆项目并进入目录
+
+```powershell
+git clone https://github.com/nickhuuu/netvios-vr-game-center.git
+cd netvios-vr-game-center
+```
+
+#### 2. 启动主程序
+
+```powershell
+node main.js
+```
+
+看到终端输出 `Game forum listening on 8000` 即表示启动成功。
+打开浏览器访问：👉 `http://127.0.0.1:8000`
+
+<details>
+<summary>如果 8000 端口被占用，如何换端口启动？</summary>
+
+- **PowerShell**：
+  ```powershell
+  $env:PORT=8080; node main.js
+  ```
+- **CMD（命令提示符）**：
+  ```cmd
+  set PORT=8080 && node main.js
+  ```
+启动后访问 `http://127.0.0.1:8080`。
+
+</details>
+
+#### 3. （可选）运行自动化契约测试与离线评测
+
+保持上方服务终端不要关闭，**另开一个新终端窗口**并进入同一项目目录：
+
+```powershell
+# 运行公开主流程样例
+py -3 sample_testcases/run_sample_testcases.py
+
+# 运行全量契约与 V4 边界回归（公开样例 + 9 组扩展套件）
+py -3 sample_testcases/run_sample_testcases.py --full
+
+# 运行第二轮 NV-EXT 五大模块独立契约回归
+py -3 tests/api/test_nv_ext_contracts.py
+
+# 运行离线评测模块（不依赖服务端）
+node evaluation/run_eval.cjs
+```
+
+> 若系统提示找不到 `py` 命令，直接把 `py -3` 替换为 `python` 即可。
+> 如果服务端改了端口（如 `8080`），在 PowerShell 中执行：
+> ```powershell
+> $env:BASE_URL="http://127.0.0.1:8080"; py -3 sample_testcases/run_sample_testcases.py --full
+> ```
+
+#### 4. 停止服务
+
+在运行 `node main.js` 的终端窗口按 **`Ctrl + C`** 即可停止。
+
+---
+
+### macOS 使用指南
+
+> 打开 **终端（Terminal）** 或 **iTerm2**（默认 `zsh`），按顺序执行：
+
+#### 1. 确认或安装 Node.js（如尚未安装）
+
+```bash
+node -v
+# 若未安装或版本低于 20，可使用 Homebrew 安装：
+# brew install node
+```
+
+#### 2. 克隆项目并进入目录
 
 ```bash
 git clone https://github.com/nickhuuu/netvios-vr-game-center.git
 cd netvios-vr-game-center
+```
+
+#### 3. 启动主程序并打开浏览器
+
+```bash
 node main.js
 ```
 
-看到 `Game forum listening on 8000` 后，浏览器访问 👉 `http://127.0.0.1:8000` （如需换端口：macOS/Linux `PORT=8080 node main.js`，Windows PowerShell `$env:PORT=8080; node main.js`）。
+看到 `Game forum listening on 8000` 后，打开浏览器访问 👉 `http://127.0.0.1:8000`（或另开标签页执行 `open http://127.0.0.1:8000`）。
 
-> 本服务采用 `sessionStorage` 标签页级会话隔离，直接在同一浏览器开**两个标签页**即可完整实测双账号发帖、审批组队、私聊自动已读与通知联动；页面底部「重置数据」可一键还原初始空库。
+<details>
+<summary>如果 8000 端口被占用，如何换端口启动？</summary>
+
+```bash
+PORT=8080 node main.js
+```
+启动后访问 `http://127.0.0.1:8080`。
+
+</details>
+
+#### 4. （可选）运行自动化契约测试与离线评测
+
+按 `Cmd + T` 新建一个终端标签页，在项目目录下执行：
+
+```bash
+# 运行公开主流程样例
+python3 sample_testcases/run_sample_testcases.py
+
+# 运行全量契约与 V4 边界回归
+python3 sample_testcases/run_sample_testcases.py --full
+
+# 运行第二轮 NV-EXT 五大模块独立契约回归
+python3 tests/api/test_nv_ext_contracts.py
+
+# 运行离线评测模块（不依赖服务端）
+node evaluation/run_eval.cjs
+```
+
+> 如果服务端运行在自定义端口（如 `8080`）：
+> ```bash
+> BASE_URL=http://127.0.0.1:8080 python3 sample_testcases/run_sample_testcases.py --full
+> ```
+
+#### 5. 停止服务
+
+在服务终端窗口按 **`Control + C`** 停止服务。
+
+---
+
+### 推荐 1 分钟上手体验流程
+
+本服务采用**内存存储 + 标签页级登录隔离（`sessionStorage`）**，非常适合直接在同一浏览器开**两个标签页**模拟双人实时互动：
+
+1. **大厅发现与检索**：在首页浏览 VR/主机游戏轮播与列表，按名称/类型/标签搜索，点击游戏卡片一键进入该游戏专属论坛（或在论坛选中游戏后打开「游戏社区中心」）。
+2. **体验「小核」本地多轮助手**：点击右下角（移动端为底栏右侧）小核图标，连续输入：
+   - `峡谷竞技场有攻略吗` → 追问 `那组队呢` → 再试 `峡谷竞技场今晚8点缺1位辅助`
+   - 观察上下文记忆、缺失信息追问、中途修改（如 `改成明晚9点，换成奶妈`）以及草稿卡片一键带入发帖（**所有写操作均需人工显式点击确认**）。
+3. **双标签页跨账号完整闭环**：
+   - **标签页 A**：注册账号甲 → 发布一条「组队招募」帖子（可勾选结构化队伍槽位与时间）。
+   - **标签页 B**：新开标签页打开 `http://127.0.0.1:8000`，注册账号乙 → 搜索或点击帖子 → 申请入队 / 评论回复 / 关注收藏，并向甲发私聊。
+   - **回到标签页 A**：查看通知红点与私聊自动已读 → 审批入队与切换招募状态（`招募中` / `已满员` / `已结束`）→ 在「我的收藏」体验个人攻略知识库，或在个人中心体验「我的日程」「设备与体验」「安全与隐私」。
+4. **快捷操作与重置**：按 `Ctrl + K`（macOS 为 `Cmd + K`）唤起全局命令面板；点击页面底部的「重置数据」可将全部用户数据与 ID 一键还原为初始空库状态。
 
 ---
 
@@ -148,6 +288,17 @@ python tests/api/test_nv_ext_contracts.py
 ## 技术架构与目录结构
 
 ```text
+Browser (index.html + src/styles.css + src/app.js + assets/)
+   │  UTF-8 JSON over relative HTTP (/api/*, /health)
+   │  Adaptive Incremental Sync (GET /api/sync)
+   ▼
+main.js (HTTP 服务入口：静态资源、/health、/api/games*、/api/boards、/api/reset)
+   │  forum.handle(store, method, path, body, context)
+   ▼
+src/forum.js (createStore 内存存储 + 26 条核心契约路由 + V4 6 项 + NV-EXT 5 项模块)
+```
+
+```text
 netvios-vr-game-center/
 ├── main.js                              # Node.js 20+ 原生 HTTP 入口（零外部依赖，只读保留）
 ├── index.html                           # 7 大核心视图与交互弹窗结构
@@ -172,6 +323,15 @@ netvios-vr-game-center/
 ```
 
 > 更多接口设计、状态机边界、安全性分析与已知局限，请查阅根目录 **[设计文档.md](./设计文档.md)**。
+
+---
+
+## 常见问题排查（FAQ）
+
+- **启动报 `Error: listen EADDRINUSE :::8000`**：说明本机 8000 端口已被占用，按上方对应系统说明通过 `PORT=8080` 更换端口即可。
+- **启动报语法错误或找不到 `node:http`**：请执行 `node -v` 确认 Node.js 版本为 `20.0.0` 及以上。
+- **为什么重启服务后之前发的帖子消失了？** 主程序严格遵循纯内存无依赖运行契约，进程重启或点击页面「重置数据」都会恢复初始空库状态（固定游戏与版块不受影响）。
+- **为什么跑完 `run_sample_testcases.py` 后页面数据被清空了？** 自动化测试脚本会在用例开始前调用 `POST /api/reset` 以确保测试幂等性，属于正常行为。
 
 ---
 
