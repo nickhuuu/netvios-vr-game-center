@@ -1,0 +1,27 @@
+{
+  "name": "Post Placement Core Set (N=20)",
+  "description": "Original editorial benchmark for suggestPostPlacement(title, games, boards). Null indicates conservative abstention.",
+  "source": "Migrated verbatim from initial placement benchmark",
+  "cases": [
+    { "id": "C01", "category": "game_and_board", "title": "峡谷竞技场今晚八点开黑，缺一位", "expectedGameId": 103, "expectedBoardId": 4 },
+    { "id": "C02", "category": "game_and_board", "title": "像素农场第一周攻略", "expectedGameId": 102, "expectedBoardId": 2 },
+    { "id": "C03", "category": "game_and_board", "title": "星轨远征卡关怎么办", "expectedGameId": 101, "expectedBoardId": 3 },
+    { "id": "C04", "category": "game_and_board", "title": "迷雾档案通关路线", "expectedGameId": 104, "expectedBoardId": 2 },
+    { "id": "C05", "category": "game_and_board", "title": "深海建造者启动报错", "expectedGameId": 105, "expectedBoardId": 3 },
+    { "id": "C06", "category": "game_and_board", "title": "疾风竞速车队招募", "expectedGameId": 106, "expectedBoardId": 4 },
+    { "id": "C07", "category": "game_and_board", "title": "王国棋局新手指南", "expectedGameId": 107, "expectedBoardId": 2 },
+    { "id": "C08", "category": "game_only", "title": "月光旅店的夜景真好看", "expectedGameId": 108, "expectedBoardId": null },
+    { "id": "C09", "category": "board_only", "title": "缺一位，晚上双排", "expectedGameId": null, "expectedBoardId": 4 },
+    { "id": "C10", "category": "board_only", "title": "求助，进不去", "expectedGameId": null, "expectedBoardId": 3 },
+    { "id": "C11", "category": "conflict_abstain", "title": "像素农场和月光旅店哪个更好玩", "expectedGameId": null, "expectedBoardId": null },
+    { "id": "C12", "category": "conflict_abstain", "title": "星轨远征攻略求助", "expectedGameId": 101, "expectedBoardId": null },
+    { "id": "C13", "category": "negation_contrast", "title": "不是求助，分享一下配装", "expectedGameId": null, "expectedBoardId": 2 },
+    { "id": "C14", "category": "negation_abstain", "title": "峡谷竞技场不想开黑", "expectedGameId": 103, "expectedBoardId": null },
+    { "id": "C15", "category": "empty_abstain", "title": "", "expectedGameId": null, "expectedBoardId": null },
+    { "id": "C16", "category": "casual_abstain", "title": "今天终于过了！", "expectedGameId": null, "expectedBoardId": null },
+    { "id": "C17", "category": "negation_abstain", "title": "峡谷竞技场今天不组队", "expectedGameId": 103, "expectedBoardId": null },
+    { "id": "C18", "category": "negation_abstain", "title": "星轨远征不需要攻略", "expectedGameId": 101, "expectedBoardId": null },
+    { "id": "C19", "category": "negation_abstain", "title": "迷雾档案没有报错了", "expectedGameId": 104, "expectedBoardId": null },
+    { "id": "C20", "category": "negation_abstain", "title": "今晚不打算开黑", "expectedGameId": null, "expectedBoardId": null }
+  ]
+}

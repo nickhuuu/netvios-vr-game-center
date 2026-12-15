@@ -621,6 +621,127 @@ def test_recruitment_lifecycle():
     assert len(expect_ok(request("GET", f"/api/posts/{p_squad['id']}"))["comments"]) == 1
 
 
+def test_v4_structured_squad_and_matching():
+    """Verify player profiles, structured squad slots, apply/withdraw/decide/leave/kick, auto-full/reopen, and matching."""
+    expect_ok(request("POST", "/api/reset", {}))
+    alice = expect_ok(request("POST", "/api/auth/register", {"username": "sq_a", "password": "password1", "nickname": "队长甲"}))
+    bob = expect_ok(request("POST", "/api/auth/register", {"username": "sq_b", "password": "password2", "nickname": "辅助乙"}))
+    carol = expect_ok(request("POST", "/api/auth/register", {"username": "sq_c", "password": "password3", "nickname": "输出丙"}))
+
+    expect_err(request("GET", "/api/me/profile"), "AUTH_REQUIRED")
+    prof_b = expect_ok(request("PATCH", "/api/me/profile", {
+        "roles": ["辅助"],
+        "timeSlots": [{"day": "2026-12-14", "startMin": 1200, "endMin": 1350}],
+        "preferredGameIds": [103],
+        "playStyle": "ranked",
+        "mic": True
+    }, token=bob["token"]))["profile"]
+    assert prof_b["roles"] == ["辅助"]
+
+    # Invalid squad must not consume post ID
+    expect_err(request("POST", "/api/posts", {
+        "boardId": 4, "gameId": 103, "title": "bad", "content": "bad",
+        "squad": {"capacity": 1, "startTime": "2026-12-14T20:00", "endTime": "2026-12-14T22:00"}
+    }, token=alice["token"]), "INVALID_SQUAD")
+
+    p1 = expect_ok(request("POST", "/api/posts", {
+        "boardId": 4, "gameId": 103, "title": "峡谷排位开黑", "content": "缺辅助和输出",
+        "squad": {
+            "capacity": 3, "captainRole": "坦克",
+            "neededRoles": [{"role": "辅助", "count": 1}, {"role": "输出", "count": 1}],
+            "startTime": "2026-12-14T20:00", "endTime": "2026-12-14T22:00",
+            "requirements": {"micRequired": True, "newbieFriendly": False, "playStyle": "ranked"}
+        }
+    }, token=alice["token"]))["post"]
+    assert p1["id"] == 1 and p1["squad"]["remainingSlots"] == 2
+
+    m = expect_ok(request("GET", "/api/squads/match?gameId=103&useProfile=1", token=bob["token"]))
+    assert m["matches"][0]["post"]["id"] == p1["id"] and m["matches"][0]["overlapMinutes"] == 120
+
+    expect_err(request("POST", f"/api/posts/{p1['id']}/squad/apply", {"role": "辅助"}, token=alice["token"]), "CANNOT_APPLY_OWN_SQUAD")
+    app_b = expect_ok(request("POST", f"/api/posts/{p1['id']}/squad/apply", {"role": "辅助", "note": "稳健辅助"}, token=bob["token"]))["application"]
+    expect_err(request("POST", f"/api/posts/{p1['id']}/squad/apply", {"role": "辅助"}, token=bob["token"]), "ALREADY_APPLIED")
+    expect_err(request("POST", f"/api/posts/{p1['id']}/squad/applications/{app_b['id']}/decide", {"decision": "approve"}, token=carol["token"]), "FORBIDDEN")
+    app_c = expect_ok(request("POST", f"/api/posts/{p1['id']}/squad/apply", {"role": "输出"}, token=carol["token"]))["application"]
+
+    expect_ok(request("POST", f"/api/posts/{p1['id']}/squad/applications/{app_b['id']}/decide", {"decision": "approve"}, token=alice["token"]))
+    full_res = expect_ok(request("POST", f"/api/posts/{p1['id']}/squad/applications/{app_c['id']}/decide", {"decision": "approve"}, token=alice["token"]))
+    assert full_res["post"]["recruitStatus"] == "full" and full_res["squad"]["remainingSlots"] == 0
+    expect_err(request("PATCH", f"/api/posts/{p1['id']}/recruit-status", {"status": "open"}, token=alice["token"]), "SQUAD_FULL")
+
+    # Member leaves -> auto reopen; manual close + kick stays closed
+    reopen = expect_ok(request("POST", f"/api/posts/{p1['id']}/squad/leave", {}, token=carol["token"]))
+    assert reopen["post"]["recruitStatus"] == "open" and reopen["squad"]["memberCount"] == 2
+    expect_ok(request("PATCH", f"/api/posts/{p1['id']}/recruit-status", {"status": "closed"}, token=alice["token"]))
+    kicked = expect_ok(request("DELETE", f"/api/posts/{p1['id']}/squad/members/{bob['user']['id']}", {}, token=alice["token"]))
+    assert kicked["post"]["recruitStatus"] == "closed" and kicked["squad"]["memberCount"] == 1
+    assert expect_ok(request("GET", "/api/notifications", token=alice["token"]))["notifications"] == []
+
+
+def test_v4_qa_sync_rec_search_kb():
+    """Verify Q&A best answer & likes, incremental sync, recommendations, enhanced search, and knowledge base."""
+    expect_ok(request("POST", "/api/reset", {}))
+    alice = expect_ok(request("POST", "/api/auth/register", {"username": "v4_a", "password": "password1", "nickname": "玩家甲"}))
+    bob = expect_ok(request("POST", "/api/auth/register", {"username": "v4_b", "password": "password2", "nickname": "玩家乙"}))
+
+    # 1) Q&A best answer + comment likes + cascade delete reversion
+    p_qa = expect_ok(request("POST", "/api/posts", {
+        "boardId": 3, "gameId": 101, "title": "星轨二阶段机制求助", "content": "护盾怎么破"
+    }, token=alice["token"]))["post"]
+    assert p_qa["qaStatus"] == "unsolved"
+    c1 = expect_ok(request("POST", f"/api/posts/{p_qa['id']}/comments", {"parentId": None, "content": "用冰属性打断"}, token=bob["token"]))["comment"]
+    c2 = expect_ok(request("POST", f"/api/posts/{p_qa['id']}/comments", {"parentId": c1["id"], "content": "二阶段辅助留大招"}, token=bob["token"]))["comment"]
+    expect_err(request("POST", f"/api/posts/{p_qa['id']}/accepted-answer", {"commentId": c2["id"]}, token=bob["token"]), "FORBIDDEN")
+    expect_ok(request("POST", f"/api/posts/{p_qa['id']}/accepted-answer", {"commentId": c2["id"]}, token=alice["token"]))
+    assert expect_ok(request("GET", "/api/posts?boardId=3&qaStatus=solved"))["total"] == 1
+    assert expect_ok(request("POST", f"/api/posts/{p_qa['id']}/comments/{c2['id']}/like", {}, token=alice["token"]))["likeCount"] == 1
+    expect_err(request("POST", f"/api/posts/{p_qa['id']}/comments/{c2['id']}/like", {}, token=alice["token"]), "ALREADY_LIKED")
+    # Deleting parent c1 cascades c2 -> reverts qaStatus to unsolved
+    expect_ok(request("DELETE", f"/api/posts/{p_qa['id']}/comments/{c1['id']}", {}, token=alice["token"]))
+    assert expect_ok(request("GET", f"/api/posts/{p_qa['id']}"))["post"]["qaStatus"] == "unsolved"
+
+    # 2) Near-realtime read-only sync
+    s0 = expect_ok(request("GET", "/api/sync", token=bob["token"]))
+    assert expect_ok(request("GET", f"/api/sync?sinceVersion={s0['version']}", token=bob["token"]))["unchanged"] is True
+    expect_ok(request("POST", f"/api/chats/{bob['user']['id']}/messages", {"content": "实时消息测试"}, token=alice["token"]))
+    s1 = expect_ok(request("GET", f"/api/sync?sinceVersion={s0['version']}&chatPeerId={alice['user']['id']}&afterMessageId=0", token=bob["token"]))
+    assert s1["chatUnreadTotal"] == 1 and len(s1["chatDelta"]["newMessages"]) == 1
+    assert expect_ok(request("GET", f"/api/chats/{alice['user']['id']}/messages", token=bob["token"]))["messages"][0]["isRead"] is False
+
+    # 3) Personalized recommendations (cold start vs dynamic behavior contrast)
+    p_guide = expect_ok(request("POST", "/api/posts", {
+        "boardId": 2, "gameId": 103, "title": "峡谷竞技场辅助视野攻略 Raid", "content": "高分段眼位与开团思路"
+    }, token=alice["token"]))["post"]
+    c_search = expect_ok(request("POST", f"/api/posts/{p_guide['id']}/comments", {"parentId": None, "content": "独家河道反蹲技巧"}, token=bob["token"]))["comment"]
+    assert expect_ok(request("GET", "/api/recommendations?limit=4", token=bob["token"]))["mode"] in ("cold_start", "personalized")
+    expect_ok(request("PATCH", "/api/me/profile", {"preferredGameIds": [103]}, token=bob["token"]))
+    rec_b = expect_ok(request("GET", "/api/recommendations?limit=4", token=bob["token"]))
+    assert rec_b["mode"] == "personalized" and rec_b["games"][0]["game"]["id"] == 103
+
+    # 4) Enhanced search (Chinese fuzzy, ASCII typo, comment locator, facets)
+    enh_zh = expect_ok(request("GET", f"/api/search?q={urllib.parse.quote('峡谷攻略')}"))
+    assert enh_zh["total"] >= 1 and enh_zh["hits"][0]["post"]["id"] == p_guide["id"]
+    enh_typo = expect_ok(request("GET", "/api/search?q=riad"))
+    assert enh_typo["total"] == 1 and enh_typo["hits"][0]["post"]["id"] == p_guide["id"]
+    enh_cmt = expect_ok(request("GET", f"/api/search?q={urllib.parse.quote('河道反蹲')}&includeComments=1"))
+    assert enh_cmt["total"] == 1 and enh_cmt["hits"][0]["matchedComment"]["id"] == c_search["id"]
+    assert expect_ok(request("GET", f"/api/search?q={urllib.parse.quote('河道反蹲')}&includeComments=0"))["total"] == 0
+
+    # 5) Personal knowledge base (folders, notes, deduped tags, isolation, folder delete preservation)
+    expect_ok(request("POST", f"/api/posts/{p_guide['id']}/bookmark", {}, token=bob["token"]))
+    folder = expect_ok(request("POST", "/api/me/bookmark-folders", {"name": "辅助精选"}, token=bob["token"]))["folder"]
+    meta = expect_ok(request("PATCH", f"/api/me/bookmarks/{p_guide['id']}/meta", {
+        "folderId": folder["id"], "note": "开局前必看眼位", "tags": ["辅助", "S1", "s1"]
+    }, token=bob["token"]))["meta"]
+    assert meta["tags"] == ["辅助", "S1"]
+    assert expect_ok(request("GET", f"/api/me/knowledge?q={urllib.parse.quote('开局前必看')}", token=bob["token"]))["items"][0]["post"]["id"] == p_guide["id"]
+    expect_err(request("DELETE", f"/api/me/bookmark-folders/{folder['id']}", {}, token=alice["token"]), "NOT_FOUND")
+    expect_ok(request("DELETE", f"/api/me/bookmark-folders/{folder['id']}", {}, token=bob["token"]))
+    kb_after = expect_ok(request("GET", "/api/me/knowledge", token=bob["token"]))
+    assert kb_after["totalCount"] == 1 and kb_after["items"][0]["meta"]["folderId"] is None
+    assert kb_after["items"][0]["meta"]["note"] == "开局前必看眼位"
+
+
 def run_full():
     run_sample()
     suites = [
@@ -631,6 +752,8 @@ def run_full():
         ("三人通知、级联清理与重置", test_three_user_notifications_cascade_and_reset),
         ("本地素材分发与边界契约", test_static_assets_and_boundaries),
         ("组队招募状态闭环与权限校验", test_recruitment_lifecycle),
+        ("结构化组队槽位、审批与可解释匹配", test_v4_structured_squad_and_matching),
+        ("问答采纳点赞、增量同步、推荐、增强搜索与知识库", test_v4_qa_sync_rec_search_kb),
     ]
     for name, fn in suites:
         fn()

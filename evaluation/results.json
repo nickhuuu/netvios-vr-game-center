@@ -1,0 +1,314 @@
+{
+  "meta": {
+    "nodeVersion": "v24.19.0",
+    "platform": "win32",
+    "arch": "x64",
+    "sourceEntry": "src/app.js",
+    "seedCounts": {
+      "games": 8,
+      "boards": 4
+    }
+  },
+  "suites": {
+    "placementCore": {
+      "name": "Post Placement Core Set (N=20)",
+      "frozen": false,
+      "total": 20,
+      "exact": 20,
+      "exactRate": 1,
+      "gameCorrect": 20,
+      "gameAccuracy": 1,
+      "confusion": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10
+      },
+      "boardPrecision": 1,
+      "boardRecall": 1,
+      "boardF1": 1,
+      "unwantedRecRateFpr": 0,
+      "elapsedMs": 0.697,
+      "avgLatencyMs": 0.0349,
+      "byCategory": {
+        "game_and_board": {
+          "total": 7,
+          "exact": 7
+        },
+        "game_only": {
+          "total": 1,
+          "exact": 1
+        },
+        "board_only": {
+          "total": 2,
+          "exact": 2
+        },
+        "conflict_abstain": {
+          "total": 2,
+          "exact": 2
+        },
+        "negation_contrast": {
+          "total": 1,
+          "exact": 1
+        },
+        "negation_abstain": {
+          "total": 5,
+          "exact": 5
+        },
+        "empty_abstain": {
+          "total": 1,
+          "exact": 1
+        },
+        "casual_abstain": {
+          "total": 1,
+          "exact": 1
+        }
+      },
+      "misses": []
+    },
+    "placementDev": {
+      "name": "Post Placement Expanded Dev Set (N=40)",
+      "frozen": false,
+      "total": 40,
+      "exact": 40,
+      "exactRate": 1,
+      "gameCorrect": 40,
+      "gameAccuracy": 1,
+      "confusion": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "tn": 18
+      },
+      "boardPrecision": 1,
+      "boardRecall": 1,
+      "boardF1": 1,
+      "unwantedRecRateFpr": 0,
+      "elapsedMs": 0.241,
+      "avgLatencyMs": 0.006,
+      "byCategory": {
+        "game_and_board": {
+          "total": 14,
+          "exact": 14
+        },
+        "board_only": {
+          "total": 6,
+          "exact": 6
+        },
+        "game_only": {
+          "total": 4,
+          "exact": 4
+        },
+        "negation_contrast": {
+          "total": 2,
+          "exact": 2
+        },
+        "negation_abstain": {
+          "total": 8,
+          "exact": 8
+        },
+        "conflict_abstain": {
+          "total": 3,
+          "exact": 3
+        },
+        "empty_abstain": {
+          "total": 2,
+          "exact": 2
+        },
+        "casual_abstain": {
+          "total": 1,
+          "exact": 1
+        }
+      },
+      "misses": []
+    },
+    "placementHoldout": {
+      "name": "Post Placement Frozen Independent Holdout Set (N=40)",
+      "frozen": true,
+      "total": 40,
+      "exact": 39,
+      "exactRate": 0.975,
+      "gameCorrect": 40,
+      "gameAccuracy": 1,
+      "confusion": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 1,
+        "tn": 18
+      },
+      "boardPrecision": 1,
+      "boardRecall": 0.9545454545454546,
+      "boardF1": 0.9767441860465117,
+      "unwantedRecRateFpr": 0,
+      "elapsedMs": 0.342,
+      "avgLatencyMs": 0.0086,
+      "byCategory": {
+        "unseen_positive": {
+          "total": 14,
+          "exact": 14
+        },
+        "board_only": {
+          "total": 6,
+          "exact": 6
+        },
+        "negation_abstain": {
+          "total": 7,
+          "exact": 7
+        },
+        "negation_contrast": {
+          "total": 1,
+          "exact": 1
+        },
+        "conflict_abstain": {
+          "total": 2,
+          "exact": 2
+        },
+        "game_only": {
+          "total": 6,
+          "exact": 6
+        },
+        "casual_abstain": {
+          "total": 1,
+          "exact": 1
+        },
+        "oov_boundary": {
+          "total": 3,
+          "exact": 2
+        }
+      },
+      "misses": [
+        {
+          "id": "H33",
+          "category": "oov_boundary",
+          "title": "远征队缺奶妈，今晚八点发车",
+          "expected": {
+            "gameId": null,
+            "boardId": 4
+          },
+          "actual": {
+            "gameId": null,
+            "boardId": null
+          },
+          "reasons": []
+        }
+      ]
+    },
+    "xiaohe": {
+      "name": "Xiaohe Multi-Turn Local NLU Dialogue Benchmark (12 Scenarios / 26 Turns)",
+      "scenariosTotal": 12,
+      "scenariosPassed": 12,
+      "scenarioPassRate": 1,
+      "turnsTotal": 26,
+      "turnsPassed": 26,
+      "turnPassRate": 1,
+      "elapsedMs": 4.594,
+      "avgTurnLatencyMs": 0.1767,
+      "scenarios": [
+        {
+          "id": "D01",
+          "name": "攻略追问组队（跨轮游戏上下文继承）",
+          "category": "context_carryover",
+          "passedTurns": 3,
+          "totalTurns": 3,
+          "passed": true
+        },
+        {
+          "id": "D02",
+          "name": "多轮组队追问补全与中途修改",
+          "category": "slot_filling_and_modify",
+          "passedTurns": 5,
+          "totalTurns": 5,
+          "passed": true
+        },
+        {
+          "id": "D03",
+          "name": "否定转折切换意图（取消草稿转攻略）",
+          "category": "negation_contrast",
+          "passedTurns": 2,
+          "totalTurns": 2,
+          "passed": true
+        },
+        {
+          "id": "D04",
+          "name": "纯否定表达不误触招募草稿",
+          "category": "negation_safety",
+          "passedTurns": 1,
+          "totalTurns": 1,
+          "passed": true
+        },
+        {
+          "id": "D05",
+          "name": "显式多游戏歧义拒绝猜测 + 序号澄清恢复",
+          "category": "disambiguation",
+          "passedTurns": 2,
+          "totalTurns": 2,
+          "passed": true
+        },
+        {
+          "id": "D06",
+          "name": "模糊表达「两个游戏都行」拒绝擅自决定",
+          "category": "disambiguation",
+          "passedTurns": 1,
+          "totalTurns": 1,
+          "passed": true
+        },
+        {
+          "id": "D07",
+          "name": "一次说全四要素直接产出完整草稿",
+          "category": "one_shot_draft",
+          "passedTurns": 1,
+          "totalTurns": 1,
+          "passed": true
+        },
+        {
+          "id": "D08",
+          "name": "跨游戏继承版块上下文",
+          "category": "context_carryover",
+          "passedTurns": 2,
+          "totalTurns": 2,
+          "passed": true
+        },
+        {
+          "id": "D09",
+          "name": "帖子详情上下文收藏与招募状态二次确认",
+          "category": "confirm_gated_writes",
+          "passedTurns": 3,
+          "totalTurns": 3,
+          "passed": true
+        },
+        {
+          "id": "D10",
+          "name": "中途取消草稿清理上下文",
+          "category": "cancellation",
+          "passedTurns": 2,
+          "totalTurns": 2,
+          "passed": true
+        },
+        {
+          "id": "D11",
+          "name": "简称识别与求助意图",
+          "category": "alias_and_sort",
+          "passedTurns": 2,
+          "totalTurns": 2,
+          "passed": true
+        },
+        {
+          "id": "D12",
+          "name": "组队中途换游戏保留时间人数",
+          "category": "slot_filling_and_modify",
+          "passedTurns": 2,
+          "totalTurns": 2,
+          "passed": true
+        }
+      ],
+      "failures": []
+    }
+  },
+  "gates": {
+    "coreExact100": true,
+    "devExact100": true,
+    "holdoutZeroFpr": true,
+    "xiaoheAllTurnsPassed": true
+  },
+  "allGatesPassed": true
+}

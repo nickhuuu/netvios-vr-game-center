@@ -29,6 +29,47 @@
     ALREADY_BOOKMARKED: "你已经收藏了这条帖子。",
     NOT_BOOKMARKED: "当前未收藏这条帖子。",
     SELF_MESSAGE: "不能给自己发送私聊消息。",
+    INVALID_SQUAD: "结构化招募配置无效，请检查人数规模、起止时间与角色名额。",
+    SQUAD_NOT_STRUCTURED: "该招募帖未启用结构化队伍槽位，请直接私聊或跟帖联系队长。",
+    CANNOT_APPLY_OWN_SQUAD: "不能申请加入自己发起的队伍。",
+    ALREADY_MEMBER: "你已经是该队伍的成员。",
+    ALREADY_APPLIED: "你已提交过待审批申请，请等待队长处理。",
+    SQUAD_FULL: "该队伍当前已满员，暂时无法加入。",
+    SQUAD_CLOSED: "该队伍招募已结束，无法提交申请。",
+    INVALID_STATE: "当前申请状态不允许执行此操作。",
+    NOT_MEMBER: "目标用户不在当前队伍中。",
+    INVALID_PROFILE: "玩家组队画像格式无效，请检查时段和角色设置。",
+    INVALID_COMMENT: "目标评论不存在或不属于当前帖子。",
+    NOT_ACCEPTED: "该帖子当前尚未采纳最佳答案。",
+    ALREADY_LIKED: "你已经赞过这条回复了。",
+    NOT_LIKED: "你尚未赞过这条回复。",
+    INVALID_FOLDER_NAME: "收藏夹名称需为 1–24 个字符。",
+    FOLDER_NAME_TAKEN: "已存在同名的收藏夹。",
+    INVALID_FOLDER: "所选收藏夹不存在。",
+    INVALID_NOTE: "个人笔记最多 500 个字符。",
+    INVALID_TAG: "单个标签最多 20 字，每条收藏最多 10 个标签。",
+    INVALID_VR_DEVICE: "设备档案信息格式无效，请检查字段长度或选项。",
+    INVALID_VR_REPORT: "体验报告内容无效，请检查头显型号、标签或正文长度。",
+    INVALID_POST: "关联帖子不存在或不属于当前选择的游戏。",
+    DUPLICATE_VR_REPORT: "你已经提交过相同设备与内容的体验报告。",
+    INVALID_SCHEDULE_TIME: "活动开始或结束时间无效（结束须晚于开始且不超过 12 小时）。",
+    EVENT_CANCELLED: "该活动已取消，无法执行此操作。",
+    ALREADY_CANCELLED: "该活动已经处于取消状态。",
+    SQUAD_NOT_FULL: "该队伍目前仍有空位，请直接前往原招募帖申请加入。",
+    ALREADY_WAITLISTED: "你已经在该活动的候补名单中。",
+    NOT_WAITLISTED: "你当前不在该活动的候补名单中。",
+    INVALID_REPORT: "举报对象或原因格式无效，请检查输入。",
+    CANNOT_REPORT_OWN: "不能举报自己发布的内容。",
+    DUPLICATE_REPORT: "你已经举报过该内容，请勿重复提交。",
+    INVALID_SAFETY_PREF: "安全与剧透偏好参数无效。",
+    CANNOT_BLOCK_SELF: "不能屏蔽自己的账号。",
+    ALREADY_BLOCKED: "该玩家已在你的屏蔽列表中。",
+    NOT_BLOCKED: "该玩家不在你的屏蔽列表中。",
+    ALREADY_HIDDEN: "该帖子已在你的隐藏列表中。",
+    NOT_HIDDEN: "该帖子不在你的隐藏列表中。",
+    INVALID_SCOPE: "请至少选择一项要清理的新增私有数据。",
+    ALREADY_SUBSCRIBED: "你已经订阅了这款游戏。",
+    NOT_SUBSCRIBED: "你当前尚未订阅这款游戏。",
     BODY_TOO_LARGE: "提交的内容过大。",
     INVALID_JSON: "请求数据格式异常。",
     SERVER_ERROR: "服务暂时不可用，请稍后重试。"
@@ -1365,14 +1406,25 @@
       gameId: "",
       boardId: "",
       recruitStatus: "",
+      qaStatus: "",
       q: "",
       sort: "latest",
-      page: 1
+      page: 1,
+      searchMode: "normal",
+      includeComments: true
     },
     cachedPostsForCmd: [],
     currentPostId: null,
     currentPost: null,
+    currentPostSquad: null,
+    currentPostQa: null,
     currentComments: [],
+    playerProfile: null,
+    squadMatchMode: false,
+    squadMatchRole: "",
+    squadMatchMic: "",
+    squadBuilderRoles: {},
+    squadApplyPostId: null,
     commentFilter: "all",
     highlightCommentId: null,
     replyParentId: null,
@@ -1380,6 +1432,18 @@
     commentDrafts: new Map(),
     bookmarkCategory: "",
     bookmarkedPostsCache: [],
+    kb: {
+      folders: [],
+      tags: [],
+      items: [],
+      totalCount: 0,
+      uncategorizedCount: 0,
+      folderId: "",
+      tag: "",
+      q: "",
+      editingFolderId: null,
+      editingPostId: null
+    },
     chats: [],
     activeChatPeerId: null,
     loadedChatPeerId: null,
@@ -1411,6 +1475,17 @@
       notifications: 0,
       following: 0,
       bookmarks: 0
+    },
+    sync: {
+      version: 0,
+      epoch: 0,
+      timer: null,
+      inFlight: false,
+      failCount: 0,
+      offline: false,
+      recoveredTimer: null,
+      unreadChatJumpCount: 0,
+      pendingDetailNewComments: 0
     }
   };
 
@@ -1434,6 +1509,9 @@
     openProfileBtn: document.getElementById("open-profile-btn"),
     logoutBtn: document.getElementById("logout-btn"),
     toastRegion: document.getElementById("toast-region"),
+    syncStatusBanner: document.getElementById("sync-status-banner"),
+    syncStatusText: document.getElementById("sync-status-text"),
+    syncRetryBtn: document.getElementById("sync-retry-btn"),
 
     views: {
       lobby: document.getElementById("view-lobby"),
@@ -1451,6 +1529,7 @@
     heroSpotlightCard: document.getElementById("hero-spotlight-card"),
     heroSpotlightThumbs: document.getElementById("hero-spotlight-thumbs"),
     lobbyRetentionShelf: document.getElementById("lobby-retention-shelf"),
+    lobbyRecSection: document.getElementById("lobby-rec-section"),
     lobbyPickerBtn: document.getElementById("lobby-picker-btn"),
     searchForm: document.getElementById("search-form"),
     gameQuery: document.getElementById("game-query"),
@@ -1467,11 +1546,18 @@
     newPostBtn: document.getElementById("new-post-btn"),
     boardTabs: document.getElementById("board-tabs"),
     recruitStatusBar: document.getElementById("recruit-status-bar"),
+    qaStatusBar: document.getElementById("qa-status-bar"),
+    squadMatchPanel: document.getElementById("squad-match-panel"),
     quickSquadForm: document.getElementById("quick-squad-form"),
     quickSquadInput: document.getElementById("quick-squad-input"),
     postSearchForm: document.getElementById("post-search-form"),
     postQuery: document.getElementById("post-query"),
+    sortRelevanceBtn: document.getElementById("sort-relevance-btn"),
     sortBtns: Array.from(document.querySelectorAll(".sort-btn[data-sort]")),
+    searchModeBtns: Array.from(document.querySelectorAll(".search-mode-btn")),
+    searchCommentsWrap: document.getElementById("search-comments-wrap"),
+    searchIncludeComments: document.getElementById("search-include-comments"),
+    searchFacetsBar: document.getElementById("search-facets-bar"),
     clearFiltersBtn: document.getElementById("clear-filters-btn"),
     activeFilterChips: document.getElementById("active-filter-chips"),
     postListSummary: document.getElementById("post-list-summary"),
@@ -1487,6 +1573,7 @@
     detailJumpCommentsBtn: document.getElementById("detail-jump-comments-btn"),
     detailRefreshBtn: document.getElementById("detail-refresh-btn"),
     postDetailCard: document.getElementById("post-detail-card"),
+    bestAnswerSlot: document.getElementById("best-answer-slot"),
     commentsPanel: document.getElementById("comments-panel"),
     detailCommentCount: document.getElementById("detail-comment-count"),
     commentFilterBtns: Array.from(document.querySelectorAll(".comment-filter-btn")),
@@ -1497,11 +1584,19 @@
     commentInput: document.getElementById("comment-input"),
     commentCharCount: document.getElementById("comment-char-count"),
     commentSubmitBtn: document.getElementById("comment-submit-btn"),
+    detailNewCommentsPill: document.getElementById("detail-new-comments-pill"),
+    detailNewCommentsBtn: document.getElementById("detail-new-comments-btn"),
     commentList: document.getElementById("comment-list"),
 
     followingRefreshBtn: document.getElementById("following-refresh-btn"),
     followingList: document.getElementById("following-list"),
     bookmarksRefreshBtn: document.getElementById("bookmarks-refresh-btn"),
+    kbNewFolderBtn: document.getElementById("kb-new-folder-btn"),
+    kbFolderBar: document.getElementById("kb-folder-bar"),
+    kbFilterBar: document.getElementById("kb-filter-bar"),
+    kbSearchInput: document.getElementById("kb-search-input"),
+    kbTagSelect: document.getElementById("kb-tag-select"),
+    kbClearBtn: document.getElementById("kb-clear-btn"),
     bookmarksCategoryBar: document.getElementById("bookmarks-category-bar"),
     bookmarksList: document.getElementById("bookmarks-list"),
 
@@ -1519,6 +1614,7 @@
     chatReloadBtn: document.getElementById("chat-reload-btn"),
     chatMarkReadBtn: document.getElementById("chat-mark-read-btn"),
     chatMessages: document.getElementById("chat-messages"),
+    chatNewMsgPill: document.getElementById("chat-new-msg-pill"),
     chatContextCard: document.getElementById("chat-context-card"),
     chatIcebreakers: document.getElementById("chat-icebreakers"),
     chatSendForm: document.getElementById("chat-send-form"),
@@ -1562,6 +1658,14 @@
     profileMeta: document.getElementById("profile-meta"),
     profileError: document.getElementById("profile-error"),
     profilePrefGames: document.getElementById("profile-pref-games"),
+    playerProfileForm: document.getElementById("player-profile-form"),
+    profileRoleChips: document.getElementById("profile-role-chips"),
+    profileTimeDay: document.getElementById("profile-time-day"),
+    profileTimeStart: document.getElementById("profile-time-start"),
+    profileTimeEnd: document.getElementById("profile-time-end"),
+    profilePlayStyle: document.getElementById("profile-play-style"),
+    profileMicCheck: document.getElementById("profile-mic-check"),
+    playerProfileSubmitBtn: document.getElementById("player-profile-submit-btn"),
     nicknameForm: document.getElementById("nickname-form"),
     profileNickname: document.getElementById("profile-nickname"),
     profileNicknameCount: document.getElementById("profile-nickname-count"),
@@ -1580,6 +1684,18 @@
     postFormError: document.getElementById("post-form-error"),
     postForm: document.getElementById("post-form"),
     postLocationFields: document.getElementById("post-location-fields"),
+    postSquadSection: document.getElementById("post-squad-section"),
+    postSquadEnable: document.getElementById("post-squad-enable"),
+    postSquadFields: document.getElementById("post-squad-fields"),
+    postSquadCapacity: document.getElementById("post-squad-capacity"),
+    postSquadCaptainRole: document.getElementById("post-squad-captain-role"),
+    postSquadStart: document.getElementById("post-squad-start"),
+    postSquadEnd: document.getElementById("post-squad-end"),
+    postSquadRoleCounters: document.getElementById("post-squad-role-counters"),
+    postSquadStyle: document.getElementById("post-squad-style"),
+    postSquadReqNote: document.getElementById("post-squad-req-note"),
+    postSquadMic: document.getElementById("post-squad-mic"),
+    postSquadNewbie: document.getElementById("post-squad-newbie"),
     postGameSelect: document.getElementById("post-game-select"),
     postBoardSelect: document.getElementById("post-board-select"),
     postFixedMeta: document.getElementById("post-fixed-meta"),
@@ -1603,6 +1719,34 @@
     confirmTitle: document.getElementById("confirm-title"),
     confirmMessage: document.getElementById("confirm-message"),
     confirmOkBtn: document.getElementById("confirm-ok-btn"),
+
+    squadApplyModal: document.getElementById("squad-apply-modal"),
+    squadApplyError: document.getElementById("squad-apply-error"),
+    squadApplyForm: document.getElementById("squad-apply-form"),
+    squadApplyRole: document.getElementById("squad-apply-role"),
+    squadApplyNote: document.getElementById("squad-apply-note"),
+    squadApplySubmitBtn: document.getElementById("squad-apply-submit-btn"),
+
+    squadAppsModal: document.getElementById("squad-apps-modal"),
+    squadAppsSummary: document.getElementById("squad-apps-summary"),
+    squadAppsList: document.getElementById("squad-apps-list"),
+
+    kbFolderModal: document.getElementById("kb-folder-modal"),
+    kbFolderTitle: document.getElementById("kb-folder-title"),
+    kbFolderError: document.getElementById("kb-folder-error"),
+    kbFolderForm: document.getElementById("kb-folder-form"),
+    kbFolderNameInput: document.getElementById("kb-folder-name-input"),
+    kbFolderSubmitBtn: document.getElementById("kb-folder-submit-btn"),
+
+    kbMetaModal: document.getElementById("kb-meta-modal"),
+    kbMetaPostTitle: document.getElementById("kb-meta-post-title"),
+    kbMetaError: document.getElementById("kb-meta-error"),
+    kbMetaForm: document.getElementById("kb-meta-form"),
+    kbMetaFolderSelect: document.getElementById("kb-meta-folder-select"),
+    kbMetaTagsInput: document.getElementById("kb-meta-tags-input"),
+    kbMetaNoteInput: document.getElementById("kb-meta-note-input"),
+    kbMetaNoteCount: document.getElementById("kb-meta-note-count"),
+    kbMetaSubmitBtn: document.getElementById("kb-meta-submit-btn"),
 
     cmdModal: document.getElementById("cmd-modal"),
     cmdSearchInput: document.getElementById("cmd-search-input"),
@@ -1752,9 +1896,35 @@
     state.chatUnreadTotal = 0;
     state.bookmarkCategory = "";
     state.bookmarkedPostsCache = [];
+    state.kb = {
+      folders: [],
+      tags: [],
+      items: [],
+      totalCount: 0,
+      uncategorizedCount: 0,
+      folderId: "",
+      tag: "",
+      q: "",
+      editingFolderId: null,
+      editingPostId: null
+    };
+    if (els.kbFolderBar) { els.kbFolderBar.hidden = true; els.kbFolderBar.replaceChildren(); }
+    if (els.kbFilterBar) els.kbFilterBar.hidden = true;
+    if (els.kbNewFolderBtn) els.kbNewFolderBtn.hidden = true;
+    if (typeof resetExtPrivateState === "function") resetExtPrivateState();
     state.replyParentId = null;
     state.replyParentLabel = "";
     state.prefGameIds = new Set();
+    state.playerProfile = null;
+    state.currentPostSquad = null;
+    state.currentPostQa = null;
+    state.squadMatchMode = false;
+    state.sync.epoch += 1;
+    state.sync.version = 0;
+    state.sync.unreadChatJumpCount = 0;
+    state.sync.pendingDetailNewComments = 0;
+    if (els.chatNewMsgPill) els.chatNewMsgPill.hidden = true;
+    if (els.detailNewCommentsPill) els.detailNewCommentsPill.hidden = true;
     if (state.activeGenreFilter === "__PREF__") state.activeGenreFilter = "";
     state.recentItems = readJsonStorage(getRecentStorageKey(), []);
     els.commentInput.value = "";
@@ -1767,6 +1937,7 @@
       renderRailGames();
       renderForumAside();
       renderRetentionShelf();
+      loadLobbyRecommendations();
     }
   }
 
@@ -1775,6 +1946,8 @@
     state.user = user;
     sessionStorage.setItem(STORAGE_TOKEN_KEY, token);
     if (user) state.usersCache.set(user.id, { user, fetchedAt: Date.now() });
+    state.sync.epoch += 1;
+    state.sync.version = 0;
     state.prefGameIds = new Set(readJsonStorage(getPrefsStorageKey(), []));
     state.recentItems = readJsonStorage(getRecentStorageKey(), []);
     renderHeader();
@@ -1784,6 +1957,7 @@
       renderRailGames();
       renderForumAside();
       renderRetentionShelf();
+      loadLobbyRecommendations();
     }
   }
 
@@ -1884,6 +2058,12 @@
     }
     const prefKey = getPrefsStorageKey();
     if (prefKey) writeJsonStorage(prefKey, Array.from(state.prefGameIds));
+    if (state.token && state.user) {
+      api("PATCH", "/api/me/profile", { preferredGameIds: Array.from(state.prefGameIds) }, { ignoreTokenInvalidation: true }).then((r) => {
+        if (r.ok && r.profile) state.playerProfile = r.profile;
+        loadLobbyRecommendations();
+      });
+    }
     renderGenreFilterBar();
     renderLobbyGames();
     renderRailGames();
@@ -1903,6 +2083,212 @@
     state.recentItems = state.recentItems.filter((x) => !(x.type === "post" && x.id === postId));
     writeJsonStorage(getRecentStorageKey(), state.recentItems);
     renderRetentionShelf();
+  }
+
+  function recordBehaviorEvent(type, payload = {}) {
+    if (!state.token || !state.user) return;
+    api("POST", "/api/recommendations/events", Object.assign({ type }, payload), { ignoreTokenInvalidation: true });
+  }
+
+  async function loadLobbyRecommendations() {
+    if (!els.lobbyRecSection) return;
+    const res = await api("GET", "/api/recommendations?limit=4", undefined, { ignoreTokenInvalidation: true });
+    if (!res.ok) {
+      els.lobbyRecSection.hidden = true;
+      return;
+    }
+    const posts = res.posts || [];
+    const games = res.games || [];
+    if (posts.length === 0 && games.length === 0) {
+      els.lobbyRecSection.hidden = true;
+      return;
+    }
+    if (posts.length > 0) {
+      await ensureUsersLoaded(posts.map((x) => x.post.authorId));
+    }
+
+    const head = document.createElement("div");
+    head.className = "rec-section-head";
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "rec-section-title-wrap";
+    const h2 = document.createElement("h2");
+    h2.className = "rec-section-title";
+    h2.textContent = res.mode === "personalized" ? "为你推荐" : "热门内容与探索";
+    const modeTag = document.createElement("span");
+    modeTag.className = `rec-mode-tag ${res.mode === "personalized" ? "is-personal" : ""}`;
+    modeTag.textContent = res.mode === "personalized"
+      ? `基于你的 ${res.signalCount} 条真实互动动态计算`
+      : "当前暂无足够个人行为，展示社区热门与精选游戏";
+    titleWrap.append(h2, modeTag);
+
+    const headOps = document.createElement("div");
+    headOps.className = "action-group";
+    if (state.user && ((res.mutedGameIds && res.mutedGameIds.length > 0) || (res.mutedBoardIds && res.mutedBoardIds.length > 0))) {
+      const resetPrefBtn = document.createElement("button");
+      resetPrefBtn.type = "button";
+      resetPrefBtn.className = "btn btn-ghost btn-xs";
+      resetPrefBtn.textContent = "恢复已隐藏推荐";
+      resetPrefBtn.addEventListener("click", async () => {
+        await api("POST", "/api/recommendations/feedback", { action: "reset_prefs" });
+        showToast("已恢复全部推荐偏好。", "success");
+        loadLobbyRecommendations();
+      });
+      headOps.append(resetPrefBtn);
+    }
+    const prefBtn = document.createElement("button");
+    prefBtn.type = "button";
+    prefBtn.className = "btn btn-outline btn-xs";
+    prefBtn.textContent = state.user ? "管理兴趣偏好" : "登录开启个性化";
+    prefBtn.addEventListener("click", () => {
+      if (!state.user) openAuthModal("login");
+      else els.openProfileBtn.click();
+    });
+    headOps.append(prefBtn);
+    head.append(titleWrap, headOps);
+
+    const grid = document.createElement("div");
+    grid.className = "rec-grid";
+
+    const itemsToShow = posts.length > 0 ? posts.slice(0, 4) : [];
+    for (const item of itemsToShow) {
+      const p = item.post;
+      const card = document.createElement("article");
+      card.className = "rec-card";
+
+      const cHead = document.createElement("div");
+      cHead.className = "rec-card-head";
+      const gPill = document.createElement("span");
+      gPill.className = "pill pill-game-chip";
+      const thumb = document.createElement("img");
+      thumb.className = "pill-game-thumb";
+      thumb.src = getGameCoverUrl(p.gameId);
+      thumb.alt = "";
+      const gTxt = document.createElement("span");
+      gTxt.textContent = getGameName(p.gameId);
+      gPill.append(thumb, gTxt);
+      const bPill = document.createElement("span");
+      bPill.className = "pill pill-outline";
+      bPill.textContent = getBoardName(p.boardId);
+      cHead.append(gPill, bPill);
+
+      const titleBtn = document.createElement("button");
+      titleBtn.type = "button";
+      titleBtn.className = "rec-card-title";
+      titleBtn.textContent = p.title;
+      titleBtn.addEventListener("click", () => navigateTo("postDetail", { postId: p.id, returnView: "lobby" }));
+
+      const reasonLine = document.createElement("div");
+      reasonLine.className = "rec-reason-line";
+      reasonLine.textContent = `推荐理由：${(item.reasons || []).join(" · ")}`;
+
+      const foot = document.createElement("div");
+      foot.className = "rec-card-foot";
+      const meta = document.createElement("span");
+      meta.className = "muted mono";
+      meta.style.fontSize = "12px";
+      meta.textContent = `${getUserLabel(p.authorId)} · ${p.commentCount} 评论`;
+      foot.append(meta);
+      if (state.user) {
+        const lessBtn = document.createElement("button");
+        lessBtn.type = "button";
+        lessBtn.className = "btn btn-ghost btn-xs";
+        lessBtn.textContent = "减少此类";
+        lessBtn.addEventListener("click", async () => {
+          await api("POST", "/api/recommendations/feedback", { action: "dismiss_post", postId: p.id });
+          showToast("已减少该内容推荐。", "info");
+          loadLobbyRecommendations();
+        });
+        foot.append(lessBtn);
+      }
+      card.append(cHead, titleBtn, reasonLine, foot);
+      grid.append(card);
+    }
+
+    const gameLimit = posts.length === 0 ? Math.min(4, games.length) : Math.max(0, 4 - itemsToShow.length);
+    for (const gItem of games.slice(0, gameLimit)) {
+      const g = gItem.game;
+      const card = document.createElement("article");
+      card.className = "rec-card";
+      const cHead = document.createElement("div");
+      cHead.className = "rec-card-head";
+      const gPill = document.createElement("span");
+      gPill.className = "pill";
+      gPill.textContent = g.genre;
+      const tagPill = document.createElement("span");
+      tagPill.className = "pill pill-outline";
+      tagPill.textContent = (g.tags || []).join(" / ");
+      cHead.append(gPill, tagPill);
+
+      const titleBtn = document.createElement("button");
+      titleBtn.type = "button";
+      titleBtn.className = "rec-card-title";
+      titleBtn.textContent = `🎮 ${g.name}`;
+      titleBtn.addEventListener("click", () => visitGame(g));
+
+      const reasonLine = document.createElement("div");
+      reasonLine.className = "rec-reason-line";
+      reasonLine.textContent = `推荐理由：${(gItem.reasons || []).join(" · ")}`;
+
+      const foot = document.createElement("div");
+      foot.className = "rec-card-foot";
+      const goBtn = document.createElement("button");
+      goBtn.type = "button";
+      goBtn.className = "btn btn-ghost btn-xs";
+      goBtn.textContent = "逛逛社区 →";
+      goBtn.addEventListener("click", () => visitGame(g));
+      foot.append(goBtn);
+      if (state.user) {
+        const muteBtn = document.createElement("button");
+        muteBtn.type = "button";
+        muteBtn.className = "btn btn-ghost btn-xs";
+        muteBtn.textContent = "减少此游戏";
+        muteBtn.addEventListener("click", async () => {
+          await api("POST", "/api/recommendations/feedback", { action: "mute_game", gameId: g.id });
+          showToast(`已减少《${g.name}》推荐。`, "info");
+          loadLobbyRecommendations();
+        });
+        foot.append(muteBtn);
+      }
+      card.append(cHead, titleBtn, reasonLine, foot);
+      grid.append(card);
+    }
+
+    els.lobbyRecSection.replaceChildren(head, grid);
+    els.lobbyRecSection.hidden = false;
+  }
+
+  async function loadForumAsideRecommendations(container) {
+    if (!container) return;
+    const params = new URLSearchParams({ limit: "3" });
+    if (state.forumFilter.gameId) params.set("gameId", state.forumFilter.gameId);
+    if (state.forumFilter.boardId) params.set("boardId", state.forumFilter.boardId);
+    const res = await api("GET", `/api/recommendations?${params.toString()}`, undefined, { ignoreTokenInvalidation: true });
+    if (!res.ok || !res.posts || res.posts.length === 0) {
+      container.hidden = true;
+      return;
+    }
+    const body = document.createElement("div");
+    body.className = "aside-card-body";
+    const h3 = document.createElement("h3");
+    h3.className = "aside-card-title";
+    h3.textContent = res.mode === "personalized" ? "为你推荐" : "热门讨论";
+    const list = document.createElement("div");
+    list.className = "aside-rec-list";
+    for (const item of res.posts.slice(0, 3)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "aside-rec-item";
+      const st = document.createElement("strong");
+      st.textContent = item.post.title;
+      const reason = document.createElement("span");
+      reason.textContent = `${getGameName(item.post.gameId)} · ${(item.reasons && item.reasons[0]) || ""}`;
+      btn.append(st, reason);
+      btn.addEventListener("click", () => navigateTo("postDetail", { postId: item.post.id, returnView: "forum" }));
+      list.append(btn);
+    }
+    body.append(h3, list);
+    container.replaceChildren(body);
+    container.hidden = false;
   }
 
   function renderRetentionShelf() {
@@ -2133,7 +2519,7 @@
 
   /* ---------- Header, Rail & Badges ---------- */
   function updateHeaderContext() {
-    for (const btn of [els.followingRefreshBtn, els.bookmarksRefreshBtn, els.chatsRefreshBtn, els.notifRefreshBtn, els.notifReadAllBtn]) {
+    for (const btn of [els.followingRefreshBtn, els.bookmarksRefreshBtn, els.kbNewFolderBtn, els.chatsRefreshBtn, els.notifRefreshBtn, els.notifReadAllBtn]) {
       if (btn) btn.hidden = !state.user;
     }
     const notifFilterBar = document.querySelector("#view-notifications .notif-filter-bar");
@@ -2280,7 +2666,14 @@
     if (state.forumFilter.boardId === "4" && state.forumFilter.recruitStatus) {
       params.set("recruitStatus", state.forumFilter.recruitStatus);
     }
+    if (state.forumFilter.boardId === "3" && state.forumFilter.qaStatus) {
+      params.set("qaStatus", state.forumFilter.qaStatus);
+    }
     if (state.forumFilter.q) params.set("q", state.forumFilter.q);
+    if (state.forumFilter.searchMode === "enhanced") {
+      params.set("mode", "enhanced");
+      if (!state.forumFilter.includeComments) params.set("includeComments", "0");
+    }
     if (state.forumFilter.sort && state.forumFilter.sort !== "latest") params.set("sort", state.forumFilter.sort);
     if (state.forumFilter.page > 1) params.set("page", String(state.forumFilter.page));
     const qs = params.toString();
@@ -2297,7 +2690,16 @@
 
   function showViewSection(viewName, hashMode = "push") {
     if (viewName !== state.view && hashMode === "push") window.scrollTo({ top: 0, behavior: "instant" });
+    const changed = viewName !== state.view;
     state.view = viewName;
+    if (changed) {
+      state.sync.epoch += 1;
+      state.sync.unreadChatJumpCount = 0;
+      state.sync.pendingDetailNewComments = 0;
+      if (els.chatNewMsgPill) els.chatNewMsgPill.hidden = true;
+      if (els.detailNewCommentsPill) els.detailNewCommentsPill.hidden = true;
+      scheduleNextSync(true);
+    }
     for (const [key, el] of Object.entries(els.views)) {
       el.hidden = key !== viewName;
     }
@@ -2305,6 +2707,7 @@
       state.spotlightHover = false;
       syncSpotlight(true);
       renderRetentionShelf();
+      loadLobbyRecommendations();
     } else {
       syncSpotlight();
     }
@@ -2395,8 +2798,18 @@
       state.forumFilter.boardId = params.get("boardId") || "";
       const rs = params.get("recruitStatus") || "";
       state.forumFilter.recruitStatus = state.forumFilter.boardId === "4" && RECRUIT_STATUS_META[rs] ? rs : "";
+      const qs = params.get("qaStatus") || "";
+      state.forumFilter.qaStatus = state.forumFilter.boardId === "3" && (qs === "solved" || qs === "unsolved") ? qs : "";
       state.forumFilter.q = params.get("q") || "";
-      state.forumFilter.sort = params.get("sort") === "hot" ? "hot" : "latest";
+      state.forumFilter.searchMode = params.get("mode") === "enhanced" ? "enhanced" : "normal";
+      state.forumFilter.includeComments = params.get("includeComments") !== "0";
+      const sParam = params.get("sort");
+      state.forumFilter.sort =
+        sParam === "hot"
+          ? "hot"
+          : (sParam === "relevance" && state.forumFilter.searchMode === "enhanced")
+            ? "relevance"
+            : "latest";
       const pageNum = Number.parseInt(params.get("page") || "1", 10);
       state.forumFilter.page = Number.isFinite(pageNum) && pageNum >= 1 ? pageNum : 1;
       await navigateTo("forum", { fromHash: true });
@@ -2438,6 +2851,7 @@
 
   function visitGame(game) {
     recordRecentItem({ type: "game", id: game.id, gameId: game.id, title: game.name });
+    recordBehaviorEvent("view_game", { gameId: game.id });
     browseForum({ gameId: game.id });
   }
 
@@ -2876,8 +3290,13 @@
   function renderRecruitStatusBar() {
     if (!els.recruitStatusBar) return;
     if (state.forumFilter.boardId !== "4") {
+      state.squadMatchMode = false;
       els.recruitStatusBar.hidden = true;
       els.recruitStatusBar.replaceChildren();
+      if (els.squadMatchPanel) {
+        els.squadMatchPanel.hidden = true;
+        els.squadMatchPanel.replaceChildren();
+      }
       return;
     }
     const options = [
@@ -2892,12 +3311,13 @@
     const pills = options.map((opt) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      const active = state.forumFilter.recruitStatus === opt.value;
+      const active = !state.squadMatchMode && state.forumFilter.recruitStatus === opt.value;
       btn.className = `recruit-filter-btn ${active ? "is-active" : ""}`;
       btn.setAttribute("aria-pressed", String(active));
       btn.textContent = opt.label;
       btn.addEventListener("click", () => {
-        if (state.forumFilter.recruitStatus === opt.value) return;
+        if (!state.squadMatchMode && state.forumFilter.recruitStatus === opt.value) return;
+        state.squadMatchMode = false;
         state.forumFilter.recruitStatus = opt.value;
         state.forumFilter.page = 1;
         syncForumFilterControls();
@@ -2905,8 +3325,262 @@
       });
       return btn;
     });
-    els.recruitStatusBar.replaceChildren(label, ...pills);
+
+    const matchBtn = document.createElement("button");
+    matchBtn.type = "button";
+    matchBtn.id = "squad-match-toggle-btn";
+    matchBtn.className = `recruit-filter-btn ${state.squadMatchMode ? "is-active" : ""}`;
+    matchBtn.setAttribute("aria-pressed", String(state.squadMatchMode));
+    matchBtn.textContent = "🎯 适合我的队伍";
+    matchBtn.addEventListener("click", () => {
+      state.squadMatchMode = !state.squadMatchMode;
+      state.forumFilter.page = 1;
+      syncForumFilterControls();
+      loadPosts();
+    });
+
+    els.recruitStatusBar.replaceChildren(label, ...pills, matchBtn);
     els.recruitStatusBar.hidden = false;
+    renderSquadMatchPanel();
+  }
+
+  const SQUAD_ROLE_OPTIONS = ["输出", "坦克", "辅助", "打野", "指挥", "任意"];
+  const PLAY_STYLE_LABELS = { any: "不限风格", ranked: "排位冲分", raid: "副本开荒", casual: "休闲娱乐" };
+
+  function formatSquadTimeWindow(squad) {
+    if (!squad || !squad.startTime || !squad.endTime) return "帖内协商";
+    const sDate = squad.startTime.slice(5, 10);
+    const sTime = squad.startTime.slice(11, 16);
+    const eTime = squad.endTime.slice(11, 16);
+    return `${sDate} ${sTime}–${eTime}`;
+  }
+
+  function minsToTimeStr(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function timeStrToMins(str) {
+    const m = /^(\d{2}):(\d{2})$/.exec(String(str || ""));
+    if (!m) return null;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function defaultSquadDateTimes() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const ymd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return { start: `${ymd}T20:00`, end: `${ymd}T22:00` };
+  }
+
+  function renderSquadMatchPanel() {
+    if (!els.squadMatchPanel) return;
+    if (!state.squadMatchMode || state.forumFilter.boardId !== "4") {
+      els.squadMatchPanel.hidden = true;
+      els.squadMatchPanel.replaceChildren();
+      return;
+    }
+    const roleLabel = document.createElement("label");
+    roleLabel.className = "inline-select";
+    const rSpan = document.createElement("span");
+    rSpan.className = "muted";
+    rSpan.textContent = "我的角色";
+    const rSel = document.createElement("select");
+    rSel.id = "squad-match-role-select";
+    const optAuto = document.createElement("option");
+    optAuto.value = "";
+    optAuto.textContent = state.playerProfile && state.playerProfile.roles.length
+      ? `按画像 (${state.playerProfile.roles.join("/")})`
+      : "不限角色";
+    rSel.append(optAuto);
+    for (const r of SQUAD_ROLE_OPTIONS) {
+      const o = document.createElement("option");
+      o.value = r;
+      o.textContent = r;
+      rSel.append(o);
+    }
+    rSel.value = state.squadMatchRole;
+    rSel.addEventListener("change", () => {
+      state.squadMatchRole = rSel.value;
+      loadPosts();
+    });
+    roleLabel.append(rSpan, rSel);
+
+    const micLabel = document.createElement("label");
+    micLabel.className = "inline-select";
+    const mSpan = document.createElement("span");
+    mSpan.className = "muted";
+    mSpan.textContent = "语音";
+    const mSel = document.createElement("select");
+    mSel.id = "squad-match-mic-select";
+    for (const [val, txt] of [["", "按画像/不限"], ["1", "可开麦"], ["0", "不便开麦"]]) {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = txt;
+      mSel.append(o);
+    }
+    mSel.value = state.squadMatchMic;
+    mSel.addEventListener("change", () => {
+      state.squadMatchMic = mSel.value;
+      loadPosts();
+    });
+    micLabel.append(mSpan, mSel);
+
+    const profBtn = document.createElement("button");
+    profBtn.type = "button";
+    profBtn.className = "btn btn-outline btn-xs";
+    profBtn.textContent = state.user ? "编辑我的组队画像" : "登录同步个人画像";
+    profBtn.addEventListener("click", () => {
+      if (!state.user) openAuthModal("login");
+      else els.openProfileBtn.click();
+    });
+
+    const exitBtn = document.createElement("button");
+    exitBtn.type = "button";
+    exitBtn.className = "btn btn-ghost btn-xs";
+    exitBtn.textContent = "返回普通列表";
+    exitBtn.addEventListener("click", () => {
+      state.squadMatchMode = false;
+      syncForumFilterControls();
+      loadPosts();
+    });
+
+    els.squadMatchPanel.replaceChildren(roleLabel, micLabel, profBtn, exitBtn);
+    els.squadMatchPanel.hidden = false;
+  }
+
+  async function loadMatchedSquads(reqSeq) {
+    const params = new URLSearchParams();
+    if (state.forumFilter.gameId) params.set("gameId", state.forumFilter.gameId);
+    if (state.squadMatchRole) params.set("role", state.squadMatchRole);
+    if (state.squadMatchMic) params.set("mic", state.squadMatchMic);
+    params.set("useProfile", "1");
+
+    const data = await api("GET", `/api/squads/match?${params.toString()}`);
+    if (reqSeq !== state.seqs.posts) return;
+    if (!data.ok) {
+      els.postListSummary.textContent = formatError(data.error, data.message);
+      els.postList.replaceChildren(buildErrorRetryShell(formatError(data.error, data.message), loadPosts));
+      els.postPagination.hidden = true;
+      return;
+    }
+
+    const allPosts = [
+      ...data.matches.map((m) => m.post),
+      ...data.needsConfirm.map((m) => m.post)
+    ];
+    await ensureUsersLoaded(allPosts.map((p) => p.authorId));
+    if (reqSeq !== state.seqs.posts) return;
+
+    els.postPagination.hidden = true;
+    els.postListSummary.textContent = `智能匹配结果：${data.matches.length} 支符合条件的队伍${data.needsConfirm.length ? ` · ${data.needsConfirm.length} 支待确认旧式招募` : ""}`;
+
+    const nodes = [];
+    if (data.matches.length === 0 && data.needsConfirm.length === 0) {
+      const box = document.createElement("div");
+      box.className = "empty-box";
+      const p = document.createElement("p");
+      p.textContent = "当前条件下暂无可加入的开放队伍。";
+      box.append(p);
+      if (data.relaxHints && data.relaxHints.length) {
+        const hintList = document.createElement("div");
+        hintList.className = "action-group";
+        hintList.style.justifyContent = "center";
+        hintList.style.flexWrap = "wrap";
+        hintList.style.marginTop = "10px";
+        for (const hint of data.relaxHints) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-outline btn-xs";
+          btn.textContent = hint.message;
+          btn.addEventListener("click", () => {
+            if (hint.type === "role") state.squadMatchRole = "任意";
+            else if (hint.type === "mic") state.squadMatchMic = "";
+            else if (hint.type === "game") state.forumFilter.gameId = "";
+            syncForumFilterControls();
+            loadPosts();
+          });
+          hintList.append(btn);
+        }
+        box.append(hintList);
+      }
+      nodes.push(box);
+    } else {
+      for (const item of data.matches) {
+        const card = createPostCard(item.post, "forum");
+        const matchMeta = document.createElement("div");
+        matchMeta.className = "squad-match-meta";
+        const scorePill = document.createElement("span");
+        scorePill.className = "match-score-pill";
+        scorePill.textContent = `规则匹配分 ${item.score}`;
+        matchMeta.append(scorePill);
+        for (const r of item.reasons.slice(0, 4)) {
+          const tag = document.createElement("span");
+          tag.className = "match-reason-tag";
+          tag.textContent = r;
+          matchMeta.append(tag);
+        }
+        const mainEl = card.querySelector(".post-card-main");
+        if (mainEl) mainEl.append(matchMeta);
+        nodes.push(card);
+      }
+      if (data.needsConfirm.length > 0) {
+        const sep = document.createElement("p");
+        sep.className = "muted small-note";
+        sep.style.margin = "14px 0 4px";
+        sep.textContent = "以下为非结构化招募帖（人数与时段需进帖或私聊队长确认）：";
+        nodes.push(sep);
+        for (const item of data.needsConfirm) {
+          const card = createPostCard(item.post, "forum");
+          const matchMeta = document.createElement("div");
+          matchMeta.className = "squad-match-meta";
+          const tag = document.createElement("span");
+          tag.className = "match-reason-tag";
+          tag.textContent = item.reasons[0] || "需与队长确认";
+          matchMeta.append(tag);
+          const mainEl = card.querySelector(".post-card-main");
+          if (mainEl) mainEl.append(matchMeta);
+          nodes.push(card);
+        }
+      }
+    }
+    els.postList.replaceChildren(...nodes);
+  }
+
+  function renderQaStatusBar() {
+    if (!els.qaStatusBar) return;
+    if (state.forumFilter.boardId !== "3") {
+      els.qaStatusBar.hidden = true;
+      els.qaStatusBar.replaceChildren();
+      return;
+    }
+    const options = [
+      { value: "", label: "全部问题" },
+      { value: "unsolved", label: "未解决" },
+      { value: "solved", label: "✓ 已解决" }
+    ];
+    const label = document.createElement("span");
+    label.className = "recruit-filter-label";
+    label.textContent = "解答状态：";
+    const pills = options.map((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const active = state.forumFilter.qaStatus === opt.value;
+      btn.className = `recruit-filter-btn ${active ? "is-active" : ""}`;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = opt.label;
+      btn.addEventListener("click", () => {
+        if (state.forumFilter.qaStatus === opt.value) return;
+        state.forumFilter.qaStatus = opt.value;
+        state.forumFilter.page = 1;
+        syncForumFilterControls();
+        loadPosts();
+      });
+      return btn;
+    });
+    els.qaStatusBar.replaceChildren(label, ...pills);
+    els.qaStatusBar.hidden = false;
   }
 
   function renderForumAside() {
@@ -2966,6 +3640,12 @@
       postBtn.textContent = `在《${selectedGame.name}》发帖`;
       postBtn.addEventListener("click", () => openCreatePostModal());
 
+      const hubBtn = document.createElement("button");
+      hubBtn.type = "button";
+      hubBtn.className = "btn btn-outline btn-sm btn-block";
+      hubBtn.textContent = "进入游戏社区中心 ›";
+      hubBtn.addEventListener("click", () => openGameHubModal(selectedGame.id));
+
       const allBtn = document.createElement("button");
       allBtn.type = "button";
       allBtn.className = "btn btn-ghost btn-sm btn-block";
@@ -2977,7 +3657,7 @@
         loadPosts();
       });
 
-      actions.append(postBtn, allBtn);
+      actions.append(postBtn, hubBtn, allBtn);
       body.append(meta, h3, desc, tags, actions);
       card.append(img, body);
       cards.push(card);
@@ -3012,7 +3692,13 @@
     moodCard.append(moodBody);
     cards.push(moodCard);
 
+    const recCard = document.createElement("div");
+    recCard.className = "aside-card";
+    recCard.hidden = true;
+    cards.push(recCard);
+
     els.forumAside.replaceChildren(...cards);
+    loadForumAsideRecommendations(recCard);
     els.views.forum.style.setProperty("--scene", "url(" + getGameCoverUrl(selectedGame?.id || 101) + ")");
   }
 
@@ -3021,11 +3707,26 @@
     els.postQuery.value = state.forumFilter.q;
     renderBoardTabs();
     renderRecruitStatusBar();
+    renderQaStatusBar();
+    const isEnh = state.forumFilter.searchMode === "enhanced";
+    if (els.sortRelevanceBtn) els.sortRelevanceBtn.hidden = !isEnh;
+    if (els.searchCommentsWrap) els.searchCommentsWrap.hidden = !isEnh;
+    if (els.searchIncludeComments) els.searchIncludeComments.checked = state.forumFilter.includeComments !== false;
+    if (!isEnh && state.forumFilter.sort === "relevance") state.forumFilter.sort = "latest";
+    for (const btn of els.searchModeBtns || []) {
+      btn.classList.toggle("is-active", btn.dataset.searchMode === (isEnh ? "enhanced" : "normal"));
+    }
+    if (!isEnh && els.searchFacetsBar) {
+      els.searchFacetsBar.hidden = true;
+      els.searchFacetsBar.replaceChildren();
+    }
     for (const btn of els.sortBtns) {
       btn.classList.toggle("is-active", btn.dataset.sort === state.forumFilter.sort);
     }
     renderActiveFilterChips();
     renderForumAside();
+    const forumHubBtn = document.getElementById("nv-ext-forum-hub-btn");
+    if (forumHubBtn) forumHubBtn.hidden = !state.forumFilter.gameId;
     updateHeaderContext();
     renderRailGames();
     syncHash("replace");
@@ -3050,6 +3751,18 @@
         onRemove: () => {
           state.forumFilter.boardId = "";
           state.forumFilter.recruitStatus = "";
+          state.forumFilter.qaStatus = "";
+          state.forumFilter.page = 1;
+          syncForumFilterControls();
+          loadPosts();
+        }
+      });
+    }
+    if (state.forumFilter.boardId === "3" && state.forumFilter.qaStatus) {
+      chips.push({
+        label: `解答状态：${state.forumFilter.qaStatus === "solved" ? "已解决" : "未解决"}`,
+        onRemove: () => {
+          state.forumFilter.qaStatus = "";
           state.forumFilter.page = 1;
           syncForumFilterControls();
           loadPosts();
@@ -3185,6 +3898,169 @@
       head.append(contactBtn);
     }
 
+    const squad = options.squad || post.squad || null;
+    if (squad) {
+      if (isAuthor && post.id) {
+        const manageBtn = document.createElement("button");
+        manageBtn.type = "button";
+        manageBtn.className = "btn btn-primary btn-xs";
+        manageBtn.dataset.action = "manage-squad-apps";
+        manageBtn.textContent = squad.pendingCount > 0 ? `管理申请 (${squad.pendingCount})` : "管理申请";
+        manageBtn.addEventListener("click", () => openSquadAppsModal(post, squad));
+        const ctrlGroup = head.querySelector(".squad-status-controls");
+        if (ctrlGroup) ctrlGroup.prepend(manageBtn);
+        else head.append(manageBtn);
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "squad-intel-grid";
+      const needText = squad.remainingRoleNeeds && squad.remainingRoleNeeds.length
+        ? squad.remainingRoleNeeds.map((r) => `${r.role}×${r.count}`).join(" / ")
+        : (squad.flexOpenSlots > 0 ? `自由补位×${squad.flexOpenSlots}` : "已满员");
+      const reqParts = [
+        PLAY_STYLE_LABELS[squad.requirements?.playStyle] || "不限风格",
+        squad.requirements?.micRequired ? "需要开麦" : "开麦可选",
+        squad.requirements?.newbieFriendly ? "新手友好" : ""
+      ].filter(Boolean);
+      const chips = [
+        ["游戏", getGameName(Number(post.gameId))],
+        ["集合时段", `${formatSquadTimeWindow(squad)} (+08:00)`],
+        ["空缺位置", needText],
+        ["队伍条件", reqParts.join(" · ")]
+      ];
+      for (const [k, v] of chips) {
+        const chip = document.createElement("span");
+        chip.className = "squad-slot-chip";
+        const kSpan = document.createElement("span");
+        kSpan.textContent = `${k}：`;
+        const vStrong = document.createElement("strong");
+        vStrong.textContent = v;
+        chip.append(kSpan, vStrong);
+        grid.append(chip);
+      }
+      box.append(head, grid);
+
+      if (squad.requirements && squad.requirements.note) {
+        const reqNote = document.createElement("p");
+        reqNote.className = "small-note";
+        reqNote.style.margin = "6px 0 0";
+        reqNote.textContent = `参与说明：${squad.requirements.note}`;
+        box.append(reqNote);
+      }
+
+      const slotsStrip = document.createElement("div");
+      slotsStrip.className = "squad-slots-strip";
+      for (const slot of squad.slots || []) {
+        const pill = document.createElement("span");
+        pill.className = `squad-slot-pill ${slot.isCaptain ? "is-captain" : slot.filled ? "is-filled" : "is-empty"}`;
+        const nameEl = document.createElement("span");
+        nameEl.textContent = slot.filled
+          ? (slot.isCaptain ? `队长 · ${getUserLabel(slot.userId)}` : getUserLabel(slot.userId))
+          : "空位";
+        const roleEl = document.createElement("span");
+        roleEl.className = "squad-slot-role";
+        roleEl.textContent = slot.role || "任意";
+        pill.append(nameEl, roleEl);
+        if (isAuthor && slot.filled && !slot.isCaptain && post.id) {
+          const kickBtn = document.createElement("button");
+          kickBtn.type = "button";
+          kickBtn.className = "squad-kick-btn";
+          kickBtn.title = "移出队伍";
+          kickBtn.setAttribute("aria-label", `移出成员 ${getUserLabel(slot.userId)}`);
+          kickBtn.textContent = "×";
+          kickBtn.addEventListener("click", () => {
+            openConfirm(
+              "确认移出成员",
+              `确定将「${getUserLabel(slot.userId)}」移出当前队伍吗？移出后名额将释放。`,
+              () => kickSquadMember(post.id, slot.userId)
+            );
+          });
+          pill.append(kickBtn);
+        }
+        slotsStrip.append(pill);
+      }
+      box.append(slotsStrip);
+
+      const progRow = document.createElement("div");
+      progRow.className = "squad-progress-row";
+      const countText = document.createElement("span");
+      countText.className = "mono";
+      countText.textContent = `成员 ${squad.memberCount}/${squad.capacity}`;
+      const track = document.createElement("div");
+      track.className = "squad-progress-track";
+      const fill = document.createElement("div");
+      fill.className = `squad-progress-fill ${squad.remainingSlots === 0 ? "is-full" : ""}`;
+      fill.style.width = `${Math.min(100, Math.round((squad.memberCount / squad.capacity) * 100))}%`;
+      track.append(fill);
+      const remText = document.createElement("span");
+      remText.textContent = squad.remainingSlots > 0 ? `还缺 ${squad.remainingSlots} 人` : "队伍已满员";
+      progRow.append(countText, track, remText);
+      box.append(progRow);
+
+      if (!isAuthor && post.id) {
+        const actRow = document.createElement("div");
+        actRow.className = "squad-detail-actions";
+        if (squad.myMembership) {
+          const joinedBadge = document.createElement("span");
+          joinedBadge.className = "pill pill-emerald";
+          joinedBadge.textContent = "✓ 你已加入该队伍";
+          const leaveBtn = document.createElement("button");
+          leaveBtn.type = "button";
+          leaveBtn.className = "btn btn-danger-outline btn-xs";
+          leaveBtn.textContent = "退出队伍";
+          leaveBtn.addEventListener("click", () => {
+            openConfirm(
+              "确认退出队伍",
+              "退出后将释放你的队伍名额，是否继续？",
+              () => leaveSquad(post.id)
+            );
+          });
+          actRow.append(joinedBadge, leaveBtn);
+        } else if (squad.myApplication && squad.myApplication.status === "pending") {
+          const pendBadge = document.createElement("span");
+          pendBadge.className = "pill pill-gold";
+          pendBadge.textContent = `⏳ 等待队长审批（${squad.myApplication.role}）`;
+          const withdrawBtn = document.createElement("button");
+          withdrawBtn.type = "button";
+          withdrawBtn.className = "btn btn-outline btn-xs";
+          withdrawBtn.textContent = "撤回申请";
+          withdrawBtn.addEventListener("click", () => withdrawSquadApp(post.id, squad.myApplication.id, withdrawBtn));
+          actRow.append(pendBadge, withdrawBtn);
+        } else {
+          if (squad.myApplication && squad.myApplication.status === "rejected") {
+            const rejBadge = document.createElement("span");
+            rejBadge.className = "pill pill-outline";
+            rejBadge.textContent = "上次申请未通过";
+            actRow.append(rejBadge);
+          }
+          const applyBtn = document.createElement("button");
+          applyBtn.type = "button";
+          applyBtn.className = "btn btn-primary btn-xs";
+          applyBtn.dataset.action = "apply-squad";
+          if (status !== "open" || squad.remainingSlots === 0) {
+            applyBtn.disabled = true;
+            applyBtn.textContent = status === "closed" ? "招募已结束" : "队伍已满员";
+          } else {
+            applyBtn.textContent = "申请加入队伍";
+            applyBtn.addEventListener("click", () => openSquadApplyModal(post, squad));
+          }
+          actRow.append(applyBtn);
+        }
+        box.append(actRow);
+      }
+
+      if (status !== "open") {
+        const notice = document.createElement("p");
+        notice.className = "squad-status-note";
+        notice.textContent =
+          status === "full"
+            ? "当前队伍已满员，讨论与私聊已保留；如有成员退出将自动恢复招募（手动关闭除外）。"
+            : "本次招募已手动关闭，讨论与私聊已保留；队长可随时重新开放。";
+        box.append(notice);
+      }
+      return box;
+    }
+
     const grid = document.createElement("div");
     grid.className = "squad-intel-grid";
 
@@ -3306,16 +4182,32 @@
 
     if (post.boardId === 4) {
       const status = getRecruitStatus(post) || "open";
-      const parsed = parseSquadSummary(post.title, post.content);
       leftMeta.append(createRecruitStatusPill(status));
       if (status !== "open") card.classList.add("is-recruit-inactive");
-      const summary = [parsed.time, parsed.slots].filter(Boolean).join(" · ");
-      if (summary) {
+      if (post.squad) {
+        const sq = post.squad;
+        const needText = sq.remainingRoleNeeds && sq.remainingRoleNeeds.length
+          ? `缺 ${sq.remainingRoleNeeds.map((r) => r.role).join("/")}`
+          : (sq.remainingSlots > 0 ? `还缺 ${sq.remainingSlots} 人` : "已满");
         const sqTag = document.createElement("span");
         sqTag.className = "pill pill-outline";
-        sqTag.textContent = summary;
+        sqTag.textContent = `${formatSquadTimeWindow(sq)} · ${needText} · ${sq.memberCount}/${sq.capacity}`;
         leftMeta.append(sqTag);
+      } else {
+        const parsed = parseSquadSummary(post.title, post.content);
+        const summary = [parsed.time, parsed.slots].filter(Boolean).join(" · ");
+        if (summary) {
+          const sqTag = document.createElement("span");
+          sqTag.className = "pill pill-outline";
+          sqTag.textContent = summary;
+          leftMeta.append(sqTag);
+        }
       }
+    } else if (post.boardId === 3 && post.qaStatus) {
+      const qaPill = document.createElement("span");
+      qaPill.className = `qa-status-pill ${post.qaStatus === "solved" ? "is-solved" : "is-unsolved"}`;
+      qaPill.textContent = post.qaStatus === "solved" ? "✓ 已解决" : "待解答";
+      leftMeta.append(qaPill);
     }
 
     const openBtn = document.createElement("button");
@@ -3417,16 +4309,213 @@
     return grid;
   }
 
+  /* ---------- Module 5: Safe Text Highlighting & Enhanced Search Renderer ---------- */
+  function renderHighlightedText(container, text, ranges) {
+    const str = String(text || "");
+    const safeRanges = Array.isArray(ranges) ? ranges : [];
+    if (safeRanges.length === 0) {
+      container.textContent = str;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    let cursor = 0;
+    for (const r of safeRanges) {
+      if (!Array.isArray(r) || r.length < 2) continue;
+      const start = Math.max(cursor, Math.min(str.length, Number(r[0])));
+      const end = Math.max(start, Math.min(str.length, Number(r[1])));
+      if (start > cursor) {
+        frag.append(document.createTextNode(str.slice(cursor, start)));
+      }
+      if (end > start) {
+        const mark = document.createElement("mark");
+        mark.className = "search-mark";
+        mark.textContent = str.slice(start, end);
+        frag.append(mark);
+      }
+      cursor = end;
+    }
+    if (cursor < str.length) {
+      frag.append(document.createTextNode(str.slice(cursor)));
+    }
+    container.replaceChildren(frag);
+  }
+
+  async function loadEnhancedSearchPosts(reqSeq) {
+    const params = new URLSearchParams();
+    if (state.forumFilter.q.trim()) params.set("q", state.forumFilter.q);
+    if (state.forumFilter.gameId) params.set("gameId", state.forumFilter.gameId);
+    if (state.forumFilter.boardId) params.set("boardId", state.forumFilter.boardId);
+    if (state.forumFilter.boardId === "4" && state.forumFilter.recruitStatus) {
+      params.set("recruitStatus", state.forumFilter.recruitStatus);
+    }
+    if (state.forumFilter.boardId === "3" && state.forumFilter.qaStatus) {
+      params.set("qaStatus", state.forumFilter.qaStatus);
+    }
+    params.set("includeComments", state.forumFilter.includeComments ? "1" : "0");
+    params.set("sort", state.forumFilter.sort || "relevance");
+    params.set("page", String(state.forumFilter.page));
+    params.set("pageSize", String(PAGE_SIZE));
+
+    const data = await api("GET", `/api/search?${params.toString()}`);
+    if (reqSeq !== state.seqs.posts) return;
+    if (!data.ok) {
+      els.postListSummary.textContent = formatError(data.error, data.message);
+      els.postList.replaceChildren(buildErrorRetryShell(formatError(data.error, data.message), loadPosts));
+      els.postPagination.hidden = true;
+      return;
+    }
+
+    const total = data.total;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const userIds = [];
+    for (const hit of data.hits || []) {
+      userIds.push(hit.post.authorId);
+      if (hit.matchedComment) userIds.push(hit.matchedComment.authorId);
+    }
+    await ensureUsersLoaded(userIds);
+    if (reqSeq !== state.seqs.posts) return;
+
+    // Render facet bar
+    if (els.searchFacetsBar && data.facets) {
+      const fNodes = [];
+      const lbl = document.createElement("span");
+      lbl.className = "muted";
+      lbl.textContent = `增强检索分面（共 ${data.facets.totalBeforeFacet} 条候选）：`;
+      fNodes.push(lbl);
+      for (const gf of (data.facets.games || []).slice(0, 5)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `facet-pill ${state.forumFilter.gameId === String(gf.id) ? "is-active" : ""}`;
+        btn.textContent = `${getGameName(gf.id)} (${gf.count})`;
+        btn.addEventListener("click", () => {
+          state.forumFilter.gameId = state.forumFilter.gameId === String(gf.id) ? "" : String(gf.id);
+          state.forumFilter.page = 1;
+          syncForumFilterControls();
+          loadPosts();
+        });
+        fNodes.push(btn);
+      }
+      for (const bf of (data.facets.boards || [])) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `facet-pill ${state.forumFilter.boardId === String(bf.id) ? "is-active" : ""}`;
+        btn.textContent = `${getBoardName(bf.id)} (${bf.count})`;
+        btn.addEventListener("click", () => {
+          state.forumFilter.boardId = state.forumFilter.boardId === String(bf.id) ? "" : String(bf.id);
+          state.forumFilter.page = 1;
+          syncForumFilterControls();
+          loadPosts();
+        });
+        fNodes.push(btn);
+      }
+      els.searchFacetsBar.replaceChildren(...fNodes);
+      els.searchFacetsBar.hidden = data.facets.totalBeforeFacet === 0;
+    }
+
+    els.postListSummary.textContent = total
+      ? `增强搜索命中 ${total} 条结果${data.terms && data.terms.length ? `（关键词：${data.terms.join(" + ")}）` : ""}`
+      : "增强搜索未找到匹配结果";
+
+    if (!data.hits || data.hits.length === 0) {
+      const box = document.createElement("div");
+      box.className = "empty-box";
+      const p = document.createElement("p");
+      p.textContent = "未找到匹配帖子，可尝试更换关键词、清空筛选或切回普通搜索。";
+      const ops = document.createElement("div");
+      ops.className = "action-group";
+      ops.style.justifyContent = "center";
+      ops.style.marginTop = "10px";
+      const clr = document.createElement("button");
+      clr.type = "button";
+      clr.className = "btn btn-outline btn-xs";
+      clr.textContent = "清空筛选";
+      clr.addEventListener("click", clearForumFilters);
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "btn btn-ghost btn-xs";
+      sw.textContent = "切回普通搜索";
+      sw.addEventListener("click", () => {
+        state.forumFilter.searchMode = "normal";
+        state.forumFilter.sort = "latest";
+        syncForumFilterControls();
+        loadPosts();
+      });
+      ops.append(clr, sw);
+      box.append(p, ops);
+      els.postList.replaceChildren(box);
+      els.postPagination.hidden = true;
+      return;
+    }
+
+    const fieldLabelMap = { title: "标题命中", content: "正文命中", comment: "回复命中" };
+    const cards = data.hits.map((hit) => {
+      const card = createPostCard(hit.post, "forum");
+      const titleEl = card.querySelector(".post-card-title");
+      if (titleEl && hit.highlights && hit.highlights.titleRanges && hit.highlights.titleRanges.length > 0) {
+        renderHighlightedText(titleEl, hit.post.title, hit.highlights.titleRanges);
+      }
+      const excerptEl = card.querySelector(".post-card-excerpt");
+      if (excerptEl && hit.highlights && hit.highlights.contentSnippet) {
+        renderHighlightedText(excerptEl, hit.highlights.contentSnippet.text, hit.highlights.contentSnippet.ranges);
+      }
+      const mainEl = card.querySelector(".post-card-main");
+      if (mainEl && hit.matchedFields && hit.matchedFields.length > 0) {
+        const fRow = document.createElement("div");
+        fRow.className = "search-hit-fields";
+        for (const f of hit.matchedFields) {
+          const pill = document.createElement("span");
+          pill.className = "match-reason-tag";
+          pill.textContent = fieldLabelMap[f] || f;
+          fRow.append(pill);
+        }
+        mainEl.append(fRow);
+      }
+      if (mainEl && hit.matchedComment) {
+        const cBtn = document.createElement("button");
+        cBtn.type = "button";
+        cBtn.className = "search-matched-comment";
+        const tag = document.createElement("strong");
+        tag.textContent = `💬 定位命中回复 · ${getUserLabel(hit.matchedComment.authorId)}：`;
+        const txt = document.createElement("span");
+        renderHighlightedText(txt, hit.matchedComment.text, hit.matchedComment.ranges);
+        cBtn.append(tag, txt);
+        cBtn.addEventListener("click", () => {
+          navigateTo("postDetail", { postId: hit.post.id, commentId: hit.matchedComment.id, returnView: "forum" });
+        });
+        mainEl.append(cBtn);
+      }
+      return card;
+    });
+
+    els.postList.replaceChildren(...cards);
+    els.postPagination.hidden = totalPages <= 1;
+    els.pageInfo.textContent = `第 ${state.forumFilter.page} / ${totalPages} 页（共 ${total} 条）`;
+    els.pagePrevBtn.disabled = state.forumFilter.page <= 1;
+    els.pageNextBtn.disabled = state.forumFilter.page >= totalPages;
+  }
+
   async function loadPosts() {
     const reqSeq = ++state.seqs.posts;
     els.postListSummary.textContent = "正在加载帖子…";
     renderSkeletonList(els.postList, 3);
+
+    if (state.forumFilter.boardId === "4" && state.squadMatchMode) {
+      await loadMatchedSquads(reqSeq);
+      return;
+    }
+    if (state.forumFilter.searchMode === "enhanced") {
+      await loadEnhancedSearchPosts(reqSeq);
+      return;
+    }
 
     const params = new URLSearchParams();
     if (state.forumFilter.gameId) params.set("gameId", state.forumFilter.gameId);
     if (state.forumFilter.boardId) params.set("boardId", state.forumFilter.boardId);
     if (state.forumFilter.boardId === "4" && state.forumFilter.recruitStatus) {
       params.set("recruitStatus", state.forumFilter.recruitStatus);
+    }
+    if (state.forumFilter.boardId === "3" && state.forumFilter.qaStatus) {
+      params.set("qaStatus", state.forumFilter.qaStatus);
     }
     if (state.forumFilter.q.trim()) params.set("q", state.forumFilter.q);
     params.set("sort", state.forumFilter.sort);
@@ -3538,7 +4627,10 @@
     state.forumFilter.gameId = "";
     state.forumFilter.boardId = "";
     state.forumFilter.recruitStatus = "";
+    state.forumFilter.qaStatus = "";
+    state.squadMatchMode = false;
     state.forumFilter.q = "";
+    state.forumFilter.page = 1;
     state.forumFilter.page = 1;
     syncForumFilterControls();
     loadPosts();
@@ -3557,7 +4649,13 @@
     const reqSeq = ++state.seqs.detail;
     // UI-01: clear stale post immediately & hide comments panel until loaded
     state.currentPost = null;
+    state.currentPostSquad = null;
+    state.currentPostQa = null;
     state.currentComments = [];
+    if (els.bestAnswerSlot) {
+      els.bestAnswerSlot.hidden = true;
+      els.bestAnswerSlot.replaceChildren();
+    }
     els.commentsPanel.hidden = true;
     els.detailCommentCount.textContent = "";
 
@@ -3615,6 +4713,8 @@
     }
 
     state.currentPost = data.post;
+    state.currentPostSquad = data.squad || data.post.squad || null;
+    state.currentPostQa = data.qa || null;
     state.currentComments = data.comments;
     syncPostChangeAcrossUI("fresh_post", data.post);
     if (state.replyParentId && !data.comments.some(c => c.id === state.replyParentId)) {
@@ -3629,8 +4729,14 @@
       boardId: data.post.boardId,
       title: data.post.title
     });
+    recordBehaviorEvent("view_post", { postId: data.post.id, gameId: data.post.gameId, boardId: data.post.boardId });
 
-    const userIds = [data.post.authorId, ...data.comments.map((c) => c.authorId)];
+    const squadUserIds = [];
+    if (state.currentPostSquad) {
+      for (const m of state.currentPostSquad.members || []) squadUserIds.push(m.userId);
+      for (const a of state.currentPostSquad.applications || []) squadUserIds.push(a.applicantId);
+    }
+    const userIds = [data.post.authorId, ...data.comments.map((c) => c.authorId), ...squadUserIds];
     await ensureUsersLoaded(userIds);
     if (reqSeq !== state.seqs.detail) return;
 
@@ -3670,6 +4776,12 @@
     boardPill.textContent = getBoardName(post.boardId);
 
     bannerLeft.append(coverImg, gameLink, boardPill);
+    if (post.boardId === 3 && post.qaStatus) {
+      const qaPill = document.createElement("span");
+      qaPill.className = `qa-status-pill ${post.qaStatus === "solved" ? "is-solved" : "is-unsolved"}`;
+      qaPill.textContent = post.qaStatus === "solved" ? "✓ 已解决" : "待解答";
+      bannerLeft.append(qaPill);
+    }
 
     const postIdTag = document.createElement("span");
     postIdTag.className = "muted mono";
@@ -3713,7 +4825,11 @@
       header.append(dmAuthorBtn);
     }
 
-    const squadCard = buildSquadIntelCard(post, { showContactBtn: true, showStatusControls: true });
+    const squadCard = buildSquadIntelCard(post, {
+      showContactBtn: true,
+      showStatusControls: true,
+      squad: state.currentPostSquad
+    });
 
     const body = document.createElement("div");
     body.className = "detail-body";
@@ -3781,6 +4897,133 @@
     parts.push(body, actions);
     els.postDetailCard.replaceChildren(...parts);
     els.detailCommentCount.textContent = `共 ${post.commentCount} 条评论`;
+    renderBestAnswerCard();
+  }
+
+  function renderBestAnswerCard() {
+    if (!els.bestAnswerSlot) return;
+    const post = state.currentPost;
+    const qa = state.currentPostQa;
+    if (!post || !qa || !qa.acceptedComment) {
+      els.bestAnswerSlot.hidden = true;
+      els.bestAnswerSlot.replaceChildren();
+      return;
+    }
+    const acc = qa.acceptedComment;
+    const isPostAuthor = Boolean(state.user && state.user.id === post.authorId);
+    const likeInfo = (qa.commentLikes && qa.commentLikes[String(acc.id)]) || { count: 0, liked: false };
+
+    const card = document.createElement("div");
+    card.className = "best-answer-card";
+
+    const head = document.createElement("div");
+    head.className = "best-answer-head";
+    const badge = document.createElement("span");
+    badge.className = "best-answer-badge";
+    badge.textContent = "✓ 楼主采纳的最佳答案";
+
+    const headOps = document.createElement("div");
+    headOps.className = "action-group";
+    const locateBtn = document.createElement("button");
+    locateBtn.type = "button";
+    locateBtn.className = "btn btn-outline btn-xs";
+    locateBtn.textContent = "定位原回复";
+    locateBtn.addEventListener("click", () => {
+      state.commentFilter = "all";
+      state.highlightCommentId = acc.id;
+      renderComments();
+    });
+    headOps.append(locateBtn);
+
+    if (isPostAuthor) {
+      const unacceptBtn = document.createElement("button");
+      unacceptBtn.type = "button";
+      unacceptBtn.className = "btn btn-ghost btn-xs";
+      unacceptBtn.textContent = "取消采纳";
+      unacceptBtn.addEventListener("click", () => cancelAcceptedAnswer(post.id, unacceptBtn));
+      headOps.append(unacceptBtn);
+    }
+    head.append(badge, headOps);
+
+    const body = document.createElement("p");
+    body.className = "best-answer-body";
+    body.textContent = acc.content;
+
+    const foot = document.createElement("div");
+    foot.className = "best-answer-foot";
+    const authorWrap = document.createElement("div");
+    authorWrap.className = "comment-author-wrap";
+    const authorLabel = getUserLabel(acc.authorId);
+    authorWrap.append(createAvatarEl(acc.authorId, authorLabel, "avatar-xs"));
+    const aSpan = document.createElement("span");
+    aSpan.textContent = `回答者：${authorLabel}`;
+    authorWrap.append(aSpan);
+    const likeTag = document.createElement("span");
+    likeTag.className = "mono";
+    likeTag.textContent = `👍 ${likeInfo.count} 人觉得有帮助`;
+    foot.append(authorWrap, likeTag);
+
+    card.append(head, body, foot);
+    els.bestAnswerSlot.replaceChildren(card);
+    els.bestAnswerSlot.hidden = false;
+  }
+
+  async function acceptAnswer(postId, commentId, triggerBtn) {
+    if (!requireLogin("请先登录后再采纳最佳答案。", () => acceptAnswer(postId, commentId, triggerBtn))) return;
+    if (triggerBtn) triggerBtn.disabled = true;
+    const res = await api("POST", `/api/posts/${postId}/accepted-answer`, { commentId });
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    if (!state.currentPost || state.currentPost.id !== postId) return;
+    state.currentPost = res.post;
+    state.currentPostQa = res.qa;
+    renderPostDetail();
+    renderComments();
+    showToast("已采纳为最佳答案！", "success");
+    burstParticles(triggerBtn, ["#1ed760", "#00e5ff"]);
+  }
+
+  async function cancelAcceptedAnswer(postId, triggerBtn) {
+    if (!requireLogin("请先登录后再操作。", () => cancelAcceptedAnswer(postId, triggerBtn))) return;
+    if (triggerBtn) triggerBtn.disabled = true;
+    const res = await api("DELETE", `/api/posts/${postId}/accepted-answer`, {});
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    if (!state.currentPost || state.currentPost.id !== postId) return;
+    state.currentPost = res.post;
+    state.currentPostQa = res.qa;
+    renderPostDetail();
+    renderComments();
+    showToast("已取消最佳答案采纳。", "info");
+  }
+
+  async function toggleCommentLike(postId, commentId, currentlyLiked, triggerBtn) {
+    if (!requireLogin("请先登录后再点赞回复。", () => toggleCommentLike(postId, commentId, currentlyLiked, triggerBtn))) return;
+    if (triggerBtn) triggerBtn.disabled = true;
+    const res = await api(currentlyLiked ? "DELETE" : "POST", `/api/posts/${postId}/comments/${commentId}/like`, {});
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    if (!state.currentPost || state.currentPost.id !== postId) return;
+    if (!state.currentPostQa) {
+      state.currentPostQa = { isQaBoard: state.currentPost.boardId === 3, status: null, acceptedCommentId: null, acceptedComment: null, commentLikes: {}, topHelpfulCommentIds: [] };
+    }
+    state.currentPostQa.commentLikes[String(commentId)] = { count: res.likeCount, liked: res.liked };
+    const ranked = Object.entries(state.currentPostQa.commentLikes)
+      .map(([cid, info]) => ({ id: Number(cid), count: info.count || 0 }))
+      .filter((x) => x.count > 0)
+      .sort((a, b) => (b.count - a.count) || (a.id - b.id));
+    state.currentPostQa.topHelpfulCommentIds = ranked.slice(0, 3).map((x) => x.id);
+    renderBestAnswerCard();
+    renderComments();
   }
 
   async function togglePostRelation(type, btn) {
@@ -3894,9 +5137,14 @@
     }
 
     let highlightNode = null;
+    const qaInfo = state.currentPostQa || { acceptedCommentId: null, commentLikes: {}, topHelpfulCommentIds: [] };
+    const isPostAuthor = Boolean(state.user && state.user.id === post.authorId);
     const nodes = threaded.map(({ comment, depth, parent }) => {
+      const isAccepted = qaInfo.acceptedCommentId === comment.id;
+      const likeState = (qaInfo.commentLikes && qaInfo.commentLikes[String(comment.id)]) || { count: 0, liked: false };
+      const isTopHelpful = (post.boardId === 2 || post.boardId === 3) && likeState.count > 0 && (qaInfo.topHelpfulCommentIds || []).includes(comment.id) && !isAccepted;
       const item = document.createElement("div");
-      item.className = `comment-item ${depth > 0 ? "is-reply" : ""}`.trim();
+      item.className = `comment-item ${depth > 0 ? "is-reply" : ""} ${isAccepted ? "is-accepted" : ""}`.trim();
       item.id = `comment-${comment.id}`;
       item.style.setProperty("--indent", String(Math.min(depth, 4)));
       if (state.highlightCommentId === comment.id) {
@@ -3922,6 +5170,17 @@
         opBadge.textContent = "楼主";
         who.append(opBadge);
       }
+      if (isAccepted) {
+        const accBadge = document.createElement("span");
+        accBadge.className = "qa-status-pill is-solved";
+        accBadge.textContent = "✓ 最佳答案";
+        who.append(accBadge);
+      } else if (isTopHelpful) {
+        const helpBadge = document.createElement("span");
+        helpBadge.className = "helpful-badge";
+        helpBadge.textContent = "★ 优质回复";
+        who.append(helpBadge);
+      }
       if (parent) {
         const replyRef = document.createElement("span");
         replyRef.className = "comment-reply-ref";
@@ -3931,6 +5190,37 @@
 
       const ops = document.createElement("div");
       ops.className = "action-group";
+
+      const likeBtn = document.createElement("button");
+      likeBtn.type = "button";
+      likeBtn.className = `comment-like-btn ${likeState.liked ? "is-liked" : ""}`.trim();
+      likeBtn.setAttribute("aria-pressed", String(Boolean(likeState.liked)));
+      likeBtn.title = likeState.liked ? "取消点赞" : "觉得有帮助";
+      likeBtn.textContent = `${likeState.liked ? "👍" : "赞"} ${likeState.count}`;
+      likeBtn.addEventListener("click", () => toggleCommentLike(post.id, comment.id, Boolean(likeState.liked), likeBtn));
+      ops.append(likeBtn);
+
+      if (post.boardId === 3 && isPostAuthor) {
+        const accBtn = document.createElement("button");
+        accBtn.type = "button";
+        accBtn.className = isAccepted ? "btn btn-ghost btn-xs" : "btn btn-emerald btn-xs";
+        accBtn.textContent = isAccepted ? "取消采纳" : (qaInfo.acceptedCommentId ? "换为最佳" : "采纳答案");
+        accBtn.addEventListener("click", () => {
+          if (isAccepted) {
+            cancelAcceptedAnswer(post.id, accBtn);
+          } else if (qaInfo.acceptedCommentId) {
+            openConfirm(
+              "更换最佳答案",
+              "该问题已采纳其他回复，是否将最佳答案更换为这条回复？",
+              () => acceptAnswer(post.id, comment.id, accBtn),
+              { confirmLabel: "确认更换", confirmClass: "btn btn-primary" }
+            );
+          } else {
+            acceptAnswer(post.id, comment.id, accBtn);
+          }
+        });
+        ops.append(accBtn);
+      }
 
       const replyBtn = document.createElement("button");
       replyBtn.type = "button";
@@ -4217,24 +5507,186 @@
     els.bookmarksCategoryBar.hidden = false;
   }
 
+  /* ---------- Module 6: Personal Guide Knowledge Base UI ---------- */
+  function openKbFolderModal(editingFolder = null) {
+    if (!requireLogin("请先登录后再管理收藏夹。", () => openKbFolderModal(editingFolder))) return;
+    state.kb.editingFolderId = editingFolder ? editingFolder.id : null;
+    els.kbFolderTitle.textContent = editingFolder ? "重命名收藏夹" : "新建收藏夹";
+    els.kbFolderNameInput.value = editingFolder ? editingFolder.name : "";
+    els.kbFolderError.hidden = true;
+    openModal(els.kbFolderModal);
+    els.kbFolderNameInput.focus();
+  }
+
+  function openKbMetaModal(item) {
+    if (!requireLogin("请先登录后再整理笔记和分类。", () => openKbMetaModal(item))) return;
+    state.kb.editingPostId = item.post.id;
+    els.kbMetaPostTitle.textContent = `帖子：《${item.post.title}》`;
+    els.kbMetaError.hidden = true;
+
+    const opts = [document.createElement("option")];
+    opts[0].value = "";
+    opts[0].textContent = "未分类";
+    for (const f of state.kb.folders || []) {
+      const o = document.createElement("option");
+      o.value = String(f.id);
+      o.textContent = f.name;
+      opts.push(o);
+    }
+    els.kbMetaFolderSelect.replaceChildren(...opts);
+    els.kbMetaFolderSelect.value = item.meta && item.meta.folderId !== null ? String(item.meta.folderId) : "";
+    els.kbMetaTagsInput.value = (item.meta && item.meta.tags && item.meta.tags.length) ? item.meta.tags.join(", ") : "";
+    els.kbMetaNoteInput.value = (item.meta && item.meta.note) || "";
+    updateCharCounter(els.kbMetaNoteInput, els.kbMetaNoteCount, 500);
+    openModal(els.kbMetaModal);
+    els.kbMetaNoteInput.focus();
+  }
+
+  function renderKbFolderBar() {
+    if (!els.kbFolderBar || !state.user) return;
+    const nodes = [];
+    const mkChip = (val, label) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const active = state.kb.folderId === val;
+      btn.className = `kb-folder-chip ${active ? "is-active" : ""}`;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        if (state.kb.folderId === val) return;
+        state.kb.folderId = val;
+        loadRelationList("bookmarks");
+      });
+      return btn;
+    };
+    nodes.push(mkChip("", `全部收藏 (${state.kb.totalCount})`));
+    nodes.push(mkChip("uncategorized", `未分类 (${state.kb.uncategorizedCount})`));
+    for (const f of state.kb.folders || []) {
+      nodes.push(mkChip(String(f.id), `📁 ${f.name} (${f.count})`));
+    }
+
+    const activeFolder = (state.kb.folders || []).find((f) => String(f.id) === state.kb.folderId);
+    if (activeFolder) {
+      const ops = document.createElement("div");
+      ops.className = "kb-folder-ops";
+      const renBtn = document.createElement("button");
+      renBtn.type = "button";
+      renBtn.className = "btn btn-ghost btn-xs";
+      renBtn.textContent = "重命名";
+      renBtn.addEventListener("click", () => openKbFolderModal(activeFolder));
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-danger-outline btn-xs";
+      delBtn.textContent = "删除夹";
+      delBtn.addEventListener("click", () => {
+        openConfirm(
+          "确认删除收藏夹",
+          `删除收藏夹「${activeFolder.name}」仅移除分类，里面的收藏帖和个人笔记都会保留在「未分类」中。是否继续？`,
+          async () => {
+            const res = await api("DELETE", `/api/me/bookmark-folders/${activeFolder.id}`, {});
+            if (!res.ok) {
+              showToast(formatError(res.error, res.message), "error");
+              return;
+            }
+            state.kb.folderId = "";
+            showToast("收藏夹已删除，原收藏均已保留。", "success");
+            await loadRelationList("bookmarks");
+          }
+        );
+      });
+      ops.append(renBtn, delBtn);
+      nodes.push(ops);
+    }
+
+    els.kbFolderBar.replaceChildren(...nodes);
+    els.kbFolderBar.hidden = false;
+  }
+
+  function renderKbTagSelector() {
+    if (!els.kbTagSelect) return;
+    const opts = [document.createElement("option")];
+    opts[0].value = "";
+    opts[0].textContent = "全部标签";
+    for (const t of state.kb.tags || []) {
+      const o = document.createElement("option");
+      o.value = t.tag;
+      o.textContent = `#${t.tag} (${t.count})`;
+      opts.push(o);
+    }
+    els.kbTagSelect.replaceChildren(...opts);
+    els.kbTagSelect.value = state.kb.tag || "";
+  }
+
+  function createKnowledgeCard(item) {
+    const card = createPostCard(item.post, "bookmarks");
+    const mainEl = card.querySelector(".post-card-main");
+    if (!mainEl) return card;
+
+    const meta = item.meta || { folderId: null, note: "", tags: [] };
+    const folderObj = (state.kb.folders || []).find((f) => f.id === meta.folderId);
+
+    const kbBox = document.createElement("div");
+    kbBox.className = "kb-meta-box";
+
+    const topRow = document.createElement("div");
+    topRow.className = "kb-meta-top";
+    const folderPill = document.createElement("span");
+    folderPill.className = "pill pill-outline";
+    folderPill.textContent = folderObj ? `📁 ${folderObj.name}` : "未分类";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn btn-outline btn-xs";
+    editBtn.textContent = meta.note || (meta.tags && meta.tags.length) ? "编辑笔记 / 分类" : "+ 添加笔记 / 分类";
+    editBtn.addEventListener("click", () => openKbMetaModal(item));
+    topRow.append(folderPill, editBtn);
+    kbBox.append(topRow);
+
+    if (meta.note) {
+      const noteP = document.createElement("p");
+      noteP.className = "kb-note-preview";
+      noteP.textContent = `笔记：${meta.note}`;
+      kbBox.append(noteP);
+    }
+    if (meta.tags && meta.tags.length > 0) {
+      const tagsRow = document.createElement("div");
+      tagsRow.className = "kb-tags-row";
+      for (const t of meta.tags) {
+        const tb = document.createElement("button");
+        tb.type = "button";
+        tb.className = "kb-tag-btn";
+        tb.textContent = `#${t}`;
+        tb.addEventListener("click", () => {
+          state.kb.tag = state.kb.tag === t ? "" : t;
+          loadRelationList("bookmarks");
+        });
+        tagsRow.append(tb);
+      }
+      kbBox.append(tagsRow);
+    }
+    mainEl.append(kbBox);
+    return card;
+  }
+
   function renderBookmarksListFromCache() {
     if (!state.bookmarkedPostsCache.some(p => String(p.boardId) === state.bookmarkCategory)) {
       state.bookmarkCategory = "";
     }
     renderBookmarksCategoryBar();
+    const items = state.kb.items || [];
     const filtered = state.bookmarkCategory
-      ? state.bookmarkedPostsCache.filter((p) => String(p.boardId) === state.bookmarkCategory)
-      : state.bookmarkedPostsCache;
+      ? items.filter((it) => String(it.post.boardId) === state.bookmarkCategory)
+      : items;
     if (filtered.length === 0) {
       const box = document.createElement("div");
       box.className = "empty-box";
       const p = document.createElement("p");
-      p.textContent = "该分类下暂无收藏帖子。";
+      p.textContent = "当前收藏夹或筛选条件下暂无收藏帖子。";
       box.append(p);
       els.bookmarksList.replaceChildren(box);
       return;
     }
-    els.bookmarksList.replaceChildren(...filtered.map((post) => createPostCard(post, "bookmarks")));
+    els.bookmarksList.replaceChildren(...filtered.map((item) => createKnowledgeCard(item)));
   }
 
   async function loadRelationList(kind) {
@@ -4247,6 +5699,11 @@
     }
 
     if (!state.user || !state.token) {
+      if (kind === "bookmarks") {
+        if (els.kbFolderBar) els.kbFolderBar.hidden = true;
+        if (els.kbFilterBar) els.kbFilterBar.hidden = true;
+        if (els.kbNewFolderBtn) els.kbNewFolderBtn.hidden = true;
+      }
       renderSkeletonList(container, 2);
       const emptyEl = await buildRichRelationEmptyState(kind, true);
       if (reqSeq !== state.seqs[seqKey]) return;
@@ -4255,7 +5712,43 @@
     }
 
     renderSkeletonList(container, 3);
-    const res = await api("GET", kind === "following" ? "/api/me/following?activity=1" : "/api/me/bookmarks");
+    if (kind === "bookmarks") {
+      const params = new URLSearchParams();
+      if (state.kb.folderId) params.set("folderId", state.kb.folderId);
+      if (state.kb.tag) params.set("tag", state.kb.tag);
+      if (state.kb.q.trim()) params.set("q", state.kb.q.trim());
+      const res = await api("GET", `/api/me/knowledge?${params.toString()}`);
+      if (reqSeq !== state.seqs[seqKey]) return;
+      if (!res.ok) {
+        container.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), () => loadRelationList("bookmarks")));
+        return;
+      }
+      state.kb.folders = res.folders || [];
+      state.kb.tags = res.tags || [];
+      state.kb.items = res.items || [];
+      state.kb.totalCount = res.totalCount || 0;
+      state.kb.uncategorizedCount = res.uncategorizedCount || 0;
+      state.bookmarkedPostsCache = state.kb.items.map((it) => it.post);
+      if (els.kbNewFolderBtn) els.kbNewFolderBtn.hidden = false;
+      renderKbFolderBar();
+      renderKbTagSelector();
+      if (els.kbFilterBar) els.kbFilterBar.hidden = state.kb.totalCount === 0 && !state.kb.q && !state.kb.tag;
+      if (els.kbSearchInput) els.kbSearchInput.value = state.kb.q;
+
+      await ensureUsersLoaded(state.kb.items.map((it) => it.post.authorId));
+      if (reqSeq !== state.seqs[seqKey]) return;
+
+      if (state.kb.totalCount === 0) {
+        const emptyEl = await buildRichRelationEmptyState("bookmarks", false);
+        if (reqSeq !== state.seqs[seqKey]) return;
+        container.replaceChildren(emptyEl);
+        return;
+      }
+      renderBookmarksListFromCache();
+      return;
+    }
+
+    const res = await api("GET", "/api/me/following?activity=1");
     if (reqSeq !== state.seqs[seqKey]) return;
 
     if (!res.ok) {
@@ -4269,19 +5762,13 @@
     if (reqSeq !== state.seqs[seqKey]) return;
 
     if (res.posts.length === 0) {
-      if (kind === "bookmarks") state.bookmarkedPostsCache = [];
       const emptyEl = await buildRichRelationEmptyState(kind, false);
       if (reqSeq !== state.seqs[seqKey]) return;
       container.replaceChildren(emptyEl);
       return;
     }
 
-    if (kind === "bookmarks") {
-      state.bookmarkedPostsCache = res.posts;
-      renderBookmarksListFromCache();
-    } else {
-      container.replaceChildren(...res.posts.map((post) => createPostCard(post, kind)));
-    }
+    container.replaceChildren(...res.posts.map((post) => createPostCard(post, kind)));
   }
 
   /* ---------- My Space 3: Direct Messages + Vios Bot Assistant + Context Card ---------- */
@@ -4771,7 +6258,7 @@
     }
   }
 
-  function renderChatMessages() {
+  function renderChatMessages(options = {}) {
     if (!state.activeChatMessages.length) {
       const p = document.createElement("p");
       p.className = "muted small-note";
@@ -4814,7 +6301,9 @@
     });
 
     els.chatMessages.replaceChildren(...nodes);
-    els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+    if (!options.preserveScroll) {
+      els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+    }
   }
 
   /* ---------- My Space 4: Notifications (Distinct Empty & All-Read States) ---------- */
@@ -5193,6 +6682,289 @@
     els.postContentInput.focus();
   }
 
+  function syncPostSquadSectionVisibility() {
+    if (!els.postSquadSection) return;
+    const isSquadBoard = state.editingPostId !== null
+      ? (state.currentPost && state.currentPost.id === state.editingPostId && Number(state.currentPost.boardId) === 4)
+      : els.postBoardSelect.value === "4";
+    els.postSquadSection.hidden = !isSquadBoard;
+    if (els.postSquadFields) {
+      els.postSquadFields.hidden = !isSquadBoard || !els.postSquadEnable.checked;
+    }
+  }
+
+  function renderSquadRoleCounters() {
+    if (!els.postSquadRoleCounters) return;
+    const cap = Number(els.postSquadCapacity.value) || 4;
+    const maxTotal = Math.max(0, cap - 1);
+    const totalAssigned = Object.values(state.squadBuilderRoles).reduce((s, v) => s + (v || 0), 0);
+    const roleList = ["辅助", "输出", "坦克", "打野", "指挥"];
+    const nodes = roleList.map((role) => {
+      const count = state.squadBuilderRoles[role] || 0;
+      const chip = document.createElement("div");
+      chip.className = `role-counter-chip ${count > 0 ? "is-active" : ""}`;
+      const name = document.createElement("span");
+      name.textContent = role;
+      const minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "role-counter-btn";
+      minus.textContent = "−";
+      minus.disabled = count <= 0;
+      minus.addEventListener("click", () => {
+        state.squadBuilderRoles[role] = Math.max(0, (state.squadBuilderRoles[role] || 0) - 1);
+        renderSquadRoleCounters();
+      });
+      const val = document.createElement("span");
+      val.className = "role-counter-val";
+      val.textContent = String(count);
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "role-counter-btn";
+      plus.textContent = "+";
+      plus.disabled = totalAssigned >= maxTotal;
+      plus.addEventListener("click", () => {
+        state.squadBuilderRoles[role] = (state.squadBuilderRoles[role] || 0) + 1;
+        renderSquadRoleCounters();
+      });
+      chip.append(name, minus, val, plus);
+      return chip;
+    });
+    els.postSquadRoleCounters.replaceChildren(...nodes);
+  }
+
+  function initPostSquadBuilder(existingSquad = null) {
+    if (!els.postSquadEnable) return;
+    const defaults = defaultSquadDateTimes();
+    state.squadBuilderRoles = {};
+    if (existingSquad) {
+      els.postSquadEnable.checked = true;
+      els.postSquadCapacity.value = String(existingSquad.capacity || 4);
+      els.postSquadCaptainRole.value = existingSquad.captainRole || "任意";
+      els.postSquadStart.value = existingSquad.startTime || defaults.start;
+      els.postSquadEnd.value = existingSquad.endTime || defaults.end;
+      for (const nr of existingSquad.neededRoles || []) {
+        state.squadBuilderRoles[nr.role] = nr.count;
+      }
+      els.postSquadStyle.value = existingSquad.requirements?.playStyle || "any";
+      els.postSquadReqNote.value = existingSquad.requirements?.note || "";
+      els.postSquadMic.checked = Boolean(existingSquad.requirements?.micRequired);
+      els.postSquadNewbie.checked = Boolean(existingSquad.requirements?.newbieFriendly);
+    } else {
+      els.postSquadEnable.checked = false;
+      els.postSquadCapacity.value = "4";
+      els.postSquadCaptainRole.value = "任意";
+      els.postSquadStart.value = defaults.start;
+      els.postSquadEnd.value = defaults.end;
+      els.postSquadStyle.value = "any";
+      els.postSquadReqNote.value = "";
+      els.postSquadMic.checked = false;
+      els.postSquadNewbie.checked = true;
+    }
+    renderSquadRoleCounters();
+    syncPostSquadSectionVisibility();
+  }
+
+  function readSquadBuilderPayload() {
+    if (!els.postSquadEnable || els.postSquadSection.hidden || !els.postSquadEnable.checked) return null;
+    const capacity = Number(els.postSquadCapacity.value) || 4;
+    const neededRoles = Object.entries(state.squadBuilderRoles)
+      .filter(([, cnt]) => cnt > 0)
+      .map(([role, count]) => ({ role, count }));
+    return {
+      capacity,
+      captainRole: els.postSquadCaptainRole.value || "任意",
+      neededRoles,
+      startTime: els.postSquadStart.value,
+      endTime: els.postSquadEnd.value,
+      requirements: {
+        micRequired: Boolean(els.postSquadMic.checked),
+        newbieFriendly: Boolean(els.postSquadNewbie.checked),
+        playStyle: els.postSquadStyle.value || "any",
+        note: els.postSquadReqNote.value || ""
+      }
+    };
+  }
+
+  function openSquadApplyModal(post, squad) {
+    if (!requireLogin("请先登录后再申请加入队伍。", () => openSquadApplyModal(post, squad))) return;
+    state.squadApplyPostId = post.id;
+    els.squadApplyError.hidden = true;
+    const preferredRole = state.playerProfile && state.playerProfile.roles.length
+      ? state.playerProfile.roles[0]
+      : (squad.remainingRoleNeeds && squad.remainingRoleNeeds[0] ? squad.remainingRoleNeeds[0].role : "任意");
+    els.squadApplyRole.value = SQUAD_ROLE_OPTIONS.includes(preferredRole) ? preferredRole : "任意";
+    els.squadApplyNote.value = "";
+    openModal(els.squadApplyModal);
+    els.squadApplyRole.focus();
+  }
+
+  async function openSquadAppsModal(post, squad) {
+    if (!requireLogin("请先登录后再管理队伍申请。", () => openSquadAppsModal(post, squad))) return;
+    const res = await api("GET", `/api/posts/${post.id}/squad`);
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    const freshSquad = res.squad;
+    if (!freshSquad) return;
+    state.currentPostSquad = freshSquad;
+    if (state.currentPost && state.currentPost.id === post.id) state.currentPost = res.post;
+
+    const apps = freshSquad.applications || [];
+    await ensureUsersLoaded(apps.map((a) => a.applicantId));
+    els.squadAppsSummary.textContent = `当前成员 ${freshSquad.memberCount}/${freshSquad.capacity}（还缺 ${freshSquad.remainingSlots} 人） · 共 ${apps.length} 条申请记录`;
+
+    if (apps.length === 0) {
+      const box = document.createElement("div");
+      box.className = "empty-box";
+      const p = document.createElement("p");
+      p.textContent = "暂时还没有玩家提交入队申请。";
+      box.append(p);
+      els.squadAppsList.replaceChildren(box);
+    } else {
+      const statusTextMap = { pending: "待审批", approved: "已通过", rejected: "已拒绝", withdrawn: "已撤回" };
+      const rows = apps.map((app) => {
+        const row = document.createElement("div");
+        row.className = "squad-app-row";
+        const info = document.createElement("div");
+        info.className = "squad-app-info";
+        const head = document.createElement("div");
+        head.className = "squad-app-head";
+        const who = document.createElement("strong");
+        who.textContent = getUserLabel(app.applicantId);
+        const rolePill = document.createElement("span");
+        rolePill.className = "pill pill-outline";
+        rolePill.textContent = `角色：${app.role}`;
+        const stPill = document.createElement("span");
+        stPill.className = `pill ${app.status === "approved" ? "pill-emerald" : app.status === "pending" ? "pill-gold" : "pill-outline"}`;
+        stPill.textContent = statusTextMap[app.status] || app.status;
+        head.append(who, rolePill, stPill);
+        info.append(head);
+        if (app.note) {
+          const noteP = document.createElement("p");
+          noteP.className = "squad-app-note";
+          noteP.textContent = app.note;
+          info.append(noteP);
+        }
+
+        const ops = document.createElement("div");
+        ops.className = "action-group";
+        if (app.status === "pending") {
+          const okBtn = document.createElement("button");
+          okBtn.type = "button";
+          okBtn.className = "btn btn-emerald btn-xs";
+          okBtn.textContent = "通过";
+          okBtn.disabled = freshSquad.remainingSlots <= 0;
+          okBtn.addEventListener("click", () => decideSquadApp(post.id, app.id, "approve", okBtn));
+          const rejBtn = document.createElement("button");
+          rejBtn.type = "button";
+          rejBtn.className = "btn btn-danger-outline btn-xs";
+          rejBtn.textContent = "拒绝";
+          rejBtn.addEventListener("click", () => decideSquadApp(post.id, app.id, "reject", rejBtn));
+          ops.append(okBtn, rejBtn);
+        }
+        row.append(info, ops);
+        return row;
+      });
+      els.squadAppsList.replaceChildren(...rows);
+    }
+    openModal(els.squadAppsModal);
+  }
+
+  async function decideSquadApp(postId, appId, decision, triggerBtn) {
+    if (triggerBtn) triggerBtn.disabled = true;
+    const res = await api("POST", `/api/posts/${postId}/squad/applications/${appId}/decide`, { decision });
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    state.currentPost = res.post;
+    state.currentPostSquad = res.squad;
+    syncPostChangeAcrossUI("recruit_status", res.post);
+    renderPostDetail();
+    showToast(decision === "approve" ? "已批准入队申请！" : "已拒绝该入队申请。", "success");
+    await openSquadAppsModal(res.post, res.squad);
+  }
+
+  async function withdrawSquadApp(postId, appId, triggerBtn) {
+    if (triggerBtn) triggerBtn.disabled = true;
+    const res = await api("POST", `/api/posts/${postId}/squad/applications/${appId}/withdraw`, {});
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    state.currentPost = res.post;
+    state.currentPostSquad = res.squad;
+    renderPostDetail();
+    showToast("已撤回入队申请。", "info");
+  }
+
+  async function leaveSquad(postId) {
+    const res = await api("POST", `/api/posts/${postId}/squad/leave`, {});
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    state.currentPost = res.post;
+    state.currentPostSquad = res.squad;
+    syncPostChangeAcrossUI("recruit_status", res.post);
+    renderPostDetail();
+    showToast("已退出队伍，名额已释放。", "success");
+  }
+
+  async function kickSquadMember(postId, targetUserId) {
+    const res = await api("DELETE", `/api/posts/${postId}/squad/members/${targetUserId}`, {});
+    if (!res.ok) {
+      showToast(formatError(res.error, res.message), "error");
+      return;
+    }
+    state.currentPost = res.post;
+    state.currentPostSquad = res.squad;
+    syncPostChangeAcrossUI("recruit_status", res.post);
+    renderPostDetail();
+    showToast("已移出该成员。", "success");
+  }
+
+  async function loadMyPlayerProfile() {
+    if (!state.token || !state.user) {
+      state.playerProfile = null;
+      return;
+    }
+    const res = await api("GET", "/api/me/profile");
+    if (res.ok && res.profile) {
+      state.playerProfile = res.profile;
+      if (res.profile.preferredGameIds && res.profile.preferredGameIds.length > 0 && state.prefGameIds.size === 0) {
+        state.prefGameIds = new Set(res.profile.preferredGameIds);
+      }
+    }
+  }
+
+  function renderProfileRoleChips() {
+    if (!els.profileRoleChips) return;
+    const activeRoles = new Set((state.playerProfile && state.playerProfile.roles) || []);
+    const chips = SQUAD_ROLE_OPTIONS.map((role) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isOn = activeRoles.has(role);
+      btn.className = `pref-game-chip ${isOn ? "is-active" : ""}`;
+      btn.setAttribute("aria-pressed", String(isOn));
+      btn.textContent = role;
+      btn.addEventListener("click", () => {
+        if (!state.playerProfile) {
+          state.playerProfile = { roles: [], timeSlots: [], preferredGameIds: Array.from(state.prefGameIds), playStyle: "any", mic: true, note: "" };
+        }
+        const idx = state.playerProfile.roles.indexOf(role);
+        if (idx >= 0) state.playerProfile.roles.splice(idx, 1);
+        else state.playerProfile.roles.push(role);
+        renderProfileRoleChips();
+      });
+      return btn;
+    });
+    els.profileRoleChips.replaceChildren(...chips);
+  }
+
   function openCreatePostModal(prefill = {}) {
     if (!requireLogin("请先登录后再发布帖子。", () => openCreatePostModal(prefill))) return;
     const sessionId = ++state.postComposerSeq;
@@ -5244,6 +7016,7 @@
     }
 
     setEditorMode("write");
+    initPostSquadBuilder(null);
     updateCharCounter(els.postTitleInput, els.postTitleCount, 80);
     updateCharCounter(els.postContentInput, els.postContentCount, 3000);
     updatePostSuggestion();
@@ -5288,6 +7061,7 @@
     els.postTitleInput.value = post.title;
     els.postContentInput.value = post.content;
     setEditorMode("write");
+    initPostSquadBuilder(post.squad || (state.currentPost && state.currentPost.id === post.id ? state.currentPostSquad : null));
     updateCharCounter(els.postTitleInput, els.postTitleCount, 80);
     updateCharCounter(els.postContentInput, els.postContentCount, 3000);
 
@@ -6434,6 +8208,277 @@
     nextTick();
   }
 
+  /* ---------- Module 3: Adaptive Near-Realtime Sync Engine ---------- */
+  function getSyncIntervalMs() {
+    if (state.sync.failCount > 0) {
+      return Math.min(30000, 3000 * Math.pow(2, state.sync.failCount - 1));
+    }
+    if (document.hidden) return 20000;
+    if (state.view === "chats") return 2500;
+    if (state.view === "postDetail" || state.view === "notifications" || state.view === "following") return 4500;
+    return 7000;
+  }
+
+  function setSyncBannerState(mode, text) {
+    if (!els.syncStatusBanner || !els.syncStatusText) return;
+    if (state.sync.recoveredTimer) {
+      clearTimeout(state.sync.recoveredTimer);
+      state.sync.recoveredTimer = null;
+    }
+    if (mode === "hidden") {
+      els.syncStatusBanner.hidden = true;
+      els.syncStatusBanner.classList.remove("is-recovered");
+      return;
+    }
+    els.syncStatusText.textContent = text;
+    els.syncStatusBanner.classList.toggle("is-recovered", mode === "recovered");
+    if (els.syncRetryBtn) els.syncRetryBtn.hidden = mode === "recovered";
+    els.syncStatusBanner.hidden = false;
+    if (mode === "recovered") {
+      state.sync.recoveredTimer = window.setTimeout(() => {
+        els.syncStatusBanner.hidden = true;
+        els.syncStatusBanner.classList.remove("is-recovered");
+      }, 2200);
+    }
+  }
+
+  function scheduleNextSync(immediate = false) {
+    if (state.sync.timer) {
+      clearTimeout(state.sync.timer);
+      state.sync.timer = null;
+    }
+    if (!state.token && state.view !== "postDetail") return;
+    const delay = immediate ? 120 : getSyncIntervalMs();
+    state.sync.timer = window.setTimeout(() => {
+      state.sync.timer = null;
+      runSyncTick();
+    }, delay);
+  }
+
+  async function runSyncTick(forceFull = false) {
+    if (state.sync.inFlight) return;
+    if (!state.token && state.view !== "postDetail") return;
+
+    state.sync.inFlight = true;
+    const reqEpoch = state.sync.epoch;
+    const reqToken = state.token;
+    const reqView = state.view;
+    const reqPostId = state.view === "postDetail" ? state.currentPostId : null;
+    const reqPeerId = state.view === "chats" ? state.activeChatPeerId : null;
+
+    const params = new URLSearchParams();
+    if (!forceFull && state.sync.version > 0) {
+      params.set("sinceVersion", String(state.sync.version));
+    }
+    if (reqToken) {
+      const maxNotifId = state.notifications.reduce((m, n) => Math.max(m, n.id || 0), 0);
+      params.set("afterNotifId", String(maxNotifId));
+      if (reqPeerId) {
+        const maxMsgId = state.activeChatMessages.reduce((m, msg) => Math.max(m, msg.id || 0), 0);
+        params.set("chatPeerId", String(reqPeerId));
+        params.set("afterMessageId", String(maxMsgId));
+      }
+    }
+    if (reqPostId) {
+      const maxCmtId = state.currentComments.reduce((m, c) => Math.max(m, c.id || 0), 0);
+      params.set("postId", String(reqPostId));
+      params.set("afterCommentId", String(maxCmtId));
+    }
+
+    let res;
+    try {
+      res = await api("GET", `/api/sync?${params.toString()}`, undefined, { ignoreTokenInvalidation: true });
+    } finally {
+      state.sync.inFlight = false;
+    }
+
+    if (reqEpoch !== state.sync.epoch || reqToken !== state.token) {
+      scheduleNextSync(false);
+      return;
+    }
+
+    if (!res.ok) {
+      if (res.error === "NETWORK_ERROR") {
+        state.sync.failCount = Math.min(state.sync.failCount + 1, 5);
+        state.sync.offline = true;
+        setSyncBannerState("offline", "连接中断，正在自动重试（已保留当前页面与输入草稿）…");
+      } else if (res.error === "INVALID_TOKEN") {
+        clearPrivateState();
+        openAuthModal("login", "登录状态已失效，请重新登录。");
+        return;
+      }
+      scheduleNextSync(false);
+      return;
+    }
+
+    const wasOffline = state.sync.offline;
+    state.sync.failCount = 0;
+    state.sync.offline = false;
+    if (wasOffline) {
+      setSyncBannerState("recovered", "连接已恢复，正在同步最新状态。");
+    }
+
+    state.sync.version = res.version || state.sync.version;
+    if (res.unchanged && !wasOffline) {
+      scheduleNextSync(false);
+      return;
+    }
+
+    if (reqToken) {
+      const prevNotifUnread = state.notifUnreadCount;
+      const prevChatUnread = state.chatUnreadTotal;
+      if (typeof res.notifUnreadCount === "number") state.notifUnreadCount = res.notifUnreadCount;
+      if (typeof res.chatUnreadTotal === "number") state.chatUnreadTotal = res.chatUnreadTotal;
+      if (Array.isArray(res.chats)) {
+        state.chats = res.chats;
+        if (state.view === "chats") {
+          await ensureUsersLoaded(res.chats.map((c) => c.peerId));
+          if (reqEpoch !== state.sync.epoch) { scheduleNextSync(false); return; }
+          renderChatSidebar();
+        }
+      }
+      if (prevNotifUnread !== state.notifUnreadCount || prevChatUnread !== state.chatUnreadTotal) {
+        renderHeader();
+      }
+      if (state.view === "notifications") {
+        const hadChanges =
+          (res.newNotifications && res.newNotifications.length > 0) ||
+          (typeof res.totalNotificationsCount === "number" && res.totalNotificationsCount !== state.notifications.length) ||
+          prevNotifUnread !== state.notifUnreadCount;
+        if (hadChanges) {
+          const fullNotif = await api("GET", "/api/notifications");
+          if (reqEpoch === state.sync.epoch && fullNotif.ok) {
+            state.notifications = fullNotif.notifications;
+            state.notifUnreadCount = fullNotif.unreadCount;
+            await ensureUsersLoaded(fullNotif.notifications.map((n) => n.actorId));
+            if (reqEpoch === state.sync.epoch) {
+              renderHeader();
+              renderNotifications();
+            }
+          }
+        }
+      }
+      if (state.view === "following" && wasOffline) {
+        await loadRelationList("following");
+      }
+
+      if (reqView === "chats" && reqPeerId && res.chatDelta && res.chatDelta.peerId === reqPeerId) {
+        const existingIds = new Set(state.activeChatMessages.map((m) => m.id));
+        const incoming = (res.chatDelta.newMessages || []).filter((m) => !existingIds.has(m.id));
+        const readSet = new Set(res.chatDelta.readMessageIds || []);
+        let readChanged = false;
+        for (const msg of state.activeChatMessages) {
+          if (!msg.isRead && readSet.has(msg.id)) {
+            msg.isRead = true;
+            readChanged = true;
+          }
+        }
+        if (incoming.length > 0 || readChanged) {
+          const prevScrollTop = els.chatMessages.scrollTop;
+          const distFromBottom = els.chatMessages.scrollHeight - els.chatMessages.scrollTop - els.chatMessages.clientHeight;
+          const wasNearBottom = distFromBottom < 80;
+
+          if (incoming.length > 0) {
+            state.activeChatMessages = [...state.activeChatMessages, ...incoming].sort((a, b) => a.id - b.id);
+          }
+          renderChatMessages({ preserveScroll: !wasNearBottom });
+          if (!wasNearBottom) {
+            els.chatMessages.scrollTop = prevScrollTop;
+            if (incoming.length > 0 && els.chatNewMsgPill) {
+              state.sync.unreadChatJumpCount += incoming.length;
+              els.chatNewMsgPill.textContent = `↓ ${state.sync.unreadChatJumpCount} 条新消息`;
+              els.chatNewMsgPill.hidden = false;
+            }
+          } else {
+            state.sync.unreadChatJumpCount = 0;
+            if (els.chatNewMsgPill) els.chatNewMsgPill.hidden = true;
+            const myId = state.user ? state.user.id : -1;
+            const hasIncomingFromPeer = incoming.some((m) => m.fromId === reqPeerId && m.toId === myId && !m.isRead);
+            if (!document.hidden && hasIncomingFromPeer) {
+              const readRes = await api("POST", `/api/chats/${reqPeerId}/read`, {});
+              if (reqEpoch === state.sync.epoch && readRes.ok) {
+                for (const m of state.activeChatMessages) {
+                  if (m.fromId === reqPeerId && m.toId === myId) m.isRead = true;
+                }
+                const ch = state.chats.find((c) => c.peerId === reqPeerId);
+                if (ch) ch.unreadCount = 0;
+                state.chatUnreadTotal = state.chats.reduce((s, c) => s + (c.unreadCount || 0), 0);
+                renderChatMessages();
+                renderChatSidebar();
+                renderHeader();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (reqView === "postDetail" && reqPostId && res.postState) {
+      if (res.postState.exists === false) {
+        await loadPostDetail(reqPostId);
+        scheduleNextSync(false);
+        return;
+      }
+      const ps = res.postState;
+      const oldPost = state.currentPost;
+      const prevIds = new Set(state.currentComments.map((c) => c.id));
+      const serverIds = new Set(ps.existingCommentIds || []);
+      const newCmts = (ps.newComments || []).filter((c) => !prevIds.has(c.id));
+      let removedAny = false;
+      for (const id of prevIds) {
+        if (!serverIds.has(id)) {
+          removedAny = true;
+          break;
+        }
+      }
+      const postMetaChanged =
+        !oldPost ||
+        oldPost.title !== ps.post.title ||
+        oldPost.content !== ps.post.content ||
+        oldPost.recruitStatus !== ps.post.recruitStatus ||
+        oldPost.qaStatus !== ps.post.qaStatus ||
+        oldPost.acceptedCommentId !== ps.post.acceptedCommentId ||
+        oldPost.commentCount !== ps.post.commentCount ||
+        JSON.stringify(state.currentPostSquad) !== JSON.stringify(ps.squad) ||
+        JSON.stringify(state.currentPostQa) !== JSON.stringify(ps.qa);
+
+      if (newCmts.length > 0 || removedAny || postMetaChanged) {
+        const userIds = [ps.post.authorId, ...newCmts.map((c) => c.authorId)];
+        if (ps.squad) {
+          for (const m of ps.squad.members || []) userIds.push(m.userId);
+          for (const a of ps.squad.applications || []) userIds.push(a.applicantId);
+        }
+        await ensureUsersLoaded(userIds);
+        if (reqEpoch !== state.sync.epoch) { scheduleNextSync(false); return; }
+
+        state.currentPost = ps.post;
+        state.currentPostSquad = ps.squad || ps.post.squad || null;
+        state.currentPostQa = ps.qa || null;
+        if (removedAny || newCmts.length > 0) {
+          const kept = state.currentComments.filter((c) => serverIds.has(c.id));
+          state.currentComments = [...kept, ...newCmts].sort((a, b) => a.id - b.id);
+          if (state.replyParentId && !serverIds.has(state.replyParentId)) {
+            state.replyParentId = null;
+            state.replyParentLabel = "";
+            renderReplyBanner();
+            showToast("你正在回复的原评论已被删除，输入内容已保留为顶层评论。", "info");
+          }
+          const othersNew = newCmts.filter((c) => !state.user || c.authorId !== state.user.id);
+          if (othersNew.length > 0 && els.detailNewCommentsPill && els.detailNewCommentsBtn) {
+            state.sync.pendingDetailNewComments += othersNew.length;
+            els.detailNewCommentsBtn.textContent = `有 ${state.sync.pendingDetailNewComments} 条新评论 · 点击定位`;
+            els.detailNewCommentsPill.hidden = false;
+          }
+        }
+        syncPostChangeAcrossUI("fresh_post", ps.post);
+        renderPostDetail();
+        renderComments();
+      }
+    }
+
+    scheduleNextSync(false);
+  }
+
   function renderProfilePrefChips() {
     if (!els.profilePrefGames) return;
     const nodes = state.games.map((g) => {
@@ -6507,9 +8552,38 @@
       e.preventDefault();
       state.forumFilter.q = els.postQuery.value;
       state.forumFilter.page = 1;
+      if (state.forumFilter.q.trim()) {
+        recordBehaviorEvent("search", { query: state.forumFilter.q.trim() });
+      }
       syncForumFilterControls();
       loadPosts();
     });
+
+    for (const btn of els.searchModeBtns || []) {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.dataset.searchMode === "enhanced" ? "enhanced" : "normal";
+        if (state.forumFilter.searchMode === nextMode) return;
+        state.forumFilter.searchMode = nextMode;
+        state.squadMatchMode = false;
+        if (nextMode === "enhanced" && state.forumFilter.q.trim()) {
+          state.forumFilter.sort = "relevance";
+        } else if (nextMode === "normal" && state.forumFilter.sort === "relevance") {
+          state.forumFilter.sort = "latest";
+        }
+        state.forumFilter.page = 1;
+        syncForumFilterControls();
+        loadPosts();
+      });
+    }
+
+    if (els.searchIncludeComments) {
+      els.searchIncludeComments.addEventListener("change", () => {
+        state.forumFilter.includeComments = Boolean(els.searchIncludeComments.checked);
+        state.forumFilter.page = 1;
+        syncForumFilterControls();
+        if (state.forumFilter.searchMode === "enhanced") loadPosts();
+      });
+    }
 
     for (const btn of els.sortBtns) {
       btn.addEventListener("click", () => {
@@ -6874,9 +8948,95 @@
       els.oldPassword.value = "";
       els.newPassword.value = "";
       renderProfilePrefChips();
+      await loadMyPlayerProfile();
+      renderProfileRoleChips();
+      if (state.playerProfile) {
+        const slot = state.playerProfile.timeSlots && state.playerProfile.timeSlots[0];
+        if (els.profileTimeDay) els.profileTimeDay.value = slot ? slot.day : "any";
+        if (els.profileTimeStart) els.profileTimeStart.value = slot ? minsToTimeStr(slot.startMin) : "20:00";
+        if (els.profileTimeEnd) els.profileTimeEnd.value = slot ? minsToTimeStr(slot.endMin) : "22:30";
+        if (els.profilePlayStyle) els.profilePlayStyle.value = state.playerProfile.playStyle || "any";
+        if (els.profileMicCheck) els.profileMicCheck.checked = state.playerProfile.mic !== false;
+      }
       openModal(els.profileModal);
       els.profileNickname.focus();
     });
+
+    if (els.playerProfileForm) {
+      els.playerProfileForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.profileError.hidden = true;
+        els.playerProfileSubmitBtn.disabled = true;
+        const startMin = timeStrToMins(els.profileTimeStart.value);
+        const endMin = timeStrToMins(els.profileTimeEnd.value);
+        const timeSlots = (startMin !== null && endMin !== null && endMin > startMin)
+          ? [{ day: els.profileTimeDay.value || "any", startMin, endMin }]
+          : [];
+        const res = await api("PATCH", "/api/me/profile", {
+          roles: (state.playerProfile && state.playerProfile.roles) || [],
+          timeSlots,
+          preferredGameIds: Array.from(state.prefGameIds),
+          playStyle: els.profilePlayStyle.value || "any",
+          mic: Boolean(els.profileMicCheck.checked)
+        });
+        els.playerProfileSubmitBtn.disabled = false;
+        if (!res.ok) {
+          els.profileError.textContent = formatError(res.error, res.message);
+          els.profileError.hidden = false;
+          return;
+        }
+        state.playerProfile = res.profile;
+        showToast("玩家组队画像已保存！", "success");
+        if (state.view === "forum" && state.squadMatchMode) {
+          renderSquadMatchPanel();
+          loadPosts();
+        }
+      });
+    }
+
+    if (els.postSquadEnable) {
+      els.postSquadEnable.addEventListener("change", syncPostSquadSectionVisibility);
+    }
+    if (els.postSquadCapacity) {
+      els.postSquadCapacity.addEventListener("change", () => {
+        const cap = Number(els.postSquadCapacity.value) || 4;
+        const maxNeeded = Math.max(0, cap - 1);
+        let sum = 0;
+        for (const k of Object.keys(state.squadBuilderRoles)) {
+          const allowed = Math.max(0, maxNeeded - sum);
+          state.squadBuilderRoles[k] = Math.min(state.squadBuilderRoles[k] || 0, allowed);
+          sum += state.squadBuilderRoles[k];
+        }
+        renderSquadRoleCounters();
+      });
+    }
+
+    if (els.squadApplyForm) {
+      els.squadApplyForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const postId = state.squadApplyPostId;
+        if (!postId) return;
+        els.squadApplyError.hidden = true;
+        els.squadApplySubmitBtn.disabled = true;
+        const res = await api("POST", `/api/posts/${postId}/squad/apply`, {
+          role: els.squadApplyRole.value || "任意",
+          note: els.squadApplyNote.value || ""
+        });
+        els.squadApplySubmitBtn.disabled = false;
+        if (!res.ok) {
+          els.squadApplyError.textContent = formatError(res.error, res.message);
+          els.squadApplyError.hidden = false;
+          return;
+        }
+        closeModal(els.squadApplyModal);
+        if (state.currentPost && state.currentPost.id === postId) {
+          state.currentPost = res.post;
+          state.currentPostSquad = res.squad;
+          renderPostDetail();
+        }
+        showToast("入队申请已提交，请等待队长审批！", "success");
+      });
+    }
 
     els.nicknameForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -6939,6 +9099,7 @@
     });
     els.postBoardSelect.addEventListener("change", () => {
       updatePostSuggestion();
+      syncPostSquadSectionVisibility();
       onPostEditorChanged();
       if (state.editorMode === "preview") renderPostLivePreview();
     });
@@ -7028,20 +9189,25 @@
       const submittedContent = els.postContentInput.value;
       const submittedGameId = Number(els.postGameSelect.value);
       const submittedBoardId = Number(els.postBoardSelect.value);
+      const submittedSquad = readSquadBuilderPayload();
 
       let res;
       if (submitMode === "edit" && submitPostId !== null) {
-        res = await api("PATCH", `/api/posts/${submitPostId}`, {
+        const patchBody = {
           title: submittedTitle,
           content: submittedContent
-        });
+        };
+        if (submittedSquad) patchBody.squad = submittedSquad;
+        res = await api("PATCH", `/api/posts/${submitPostId}`, patchBody);
       } else {
-        res = await api("POST", "/api/posts", {
+        const createBody = {
           gameId: submittedGameId,
           boardId: submittedBoardId,
           title: submittedTitle,
           content: submittedContent
-        });
+        };
+        if (submittedSquad) createBody.squad = submittedSquad;
+        res = await api("POST", "/api/posts", createBody);
       }
       session.submitting = false;
 
@@ -7190,7 +9356,7 @@
           clearPrivateState();
           state.activeGenreFilter = "";
           state.notifFilter = "all";
-          state.forumFilter = { gameId: "", boardId: "", recruitStatus: "", q: "", sort: "latest", page: 1 };
+          state.forumFilter = { gameId: "", boardId: "", recruitStatus: "", qaStatus: "", q: "", sort: "latest", page: 1, searchMode: "normal", includeComments: true };
           els.gameQuery.value = "";
           renderGenreFilterBar();
           renderRetentionShelf();
@@ -7202,7 +9368,89 @@
     });
 
     /* Modal close, Focus Trap, Esc & Ctrl+K */
-    const allModals = [els.confirmModal, els.assistant, els.cmdModal, els.pickerModal, els.postModal, els.profileModal, els.authModal];
+    if (els.kbNewFolderBtn) {
+      els.kbNewFolderBtn.addEventListener("click", () => openKbFolderModal(null));
+    }
+    if (els.kbFilterBar) {
+      els.kbFilterBar.addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.kb.q = els.kbSearchInput.value || "";
+        state.kb.tag = els.kbTagSelect.value || "";
+        loadRelationList("bookmarks");
+      });
+    }
+    if (els.kbTagSelect) {
+      els.kbTagSelect.addEventListener("change", () => {
+        state.kb.tag = els.kbTagSelect.value || "";
+        loadRelationList("bookmarks");
+      });
+    }
+    if (els.kbClearBtn) {
+      els.kbClearBtn.addEventListener("click", () => {
+        state.kb.folderId = "";
+        state.kb.tag = "";
+        state.kb.q = "";
+        state.bookmarkCategory = "";
+        if (els.kbSearchInput) els.kbSearchInput.value = "";
+        if (els.kbTagSelect) els.kbTagSelect.value = "";
+        loadRelationList("bookmarks");
+      });
+    }
+    if (els.kbFolderForm) {
+      els.kbFolderForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        els.kbFolderError.hidden = true;
+        els.kbFolderSubmitBtn.disabled = true;
+        const editingId = state.kb.editingFolderId;
+        const res = editingId
+          ? await api("PATCH", `/api/me/bookmark-folders/${editingId}`, { name: els.kbFolderNameInput.value })
+          : await api("POST", "/api/me/bookmark-folders", { name: els.kbFolderNameInput.value });
+        els.kbFolderSubmitBtn.disabled = false;
+        if (!res.ok) {
+          els.kbFolderError.textContent = formatError(res.error, res.message);
+          els.kbFolderError.hidden = false;
+          return;
+        }
+        closeModal(els.kbFolderModal);
+        showToast(editingId ? "收藏夹名称已更新。" : "收藏夹已创建！", "success");
+        await loadRelationList("bookmarks");
+      });
+    }
+    if (els.kbMetaNoteInput) {
+      els.kbMetaNoteInput.addEventListener("input", () => {
+        updateCharCounter(els.kbMetaNoteInput, els.kbMetaNoteCount, 500);
+      });
+    }
+    if (els.kbMetaForm) {
+      els.kbMetaForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const postId = state.kb.editingPostId;
+        if (!postId) return;
+        els.kbMetaError.hidden = true;
+        els.kbMetaSubmitBtn.disabled = true;
+        const rawTags = String(els.kbMetaTagsInput.value || "")
+          .split(/[\s,，、;；]+/)
+          .map((t) => t.replace(/^#+/, "").trim())
+          .filter(Boolean);
+        const folderVal = els.kbMetaFolderSelect.value;
+        const res = await api("PATCH", `/api/me/bookmarks/${postId}/meta`, {
+          folderId: folderVal ? Number(folderVal) : null,
+          tags: rawTags,
+          note: els.kbMetaNoteInput.value || ""
+        });
+        els.kbMetaSubmitBtn.disabled = false;
+        if (!res.ok) {
+          els.kbMetaError.textContent = formatError(res.error, res.message);
+          els.kbMetaError.hidden = false;
+          return;
+        }
+        closeModal(els.kbMetaModal);
+        showToast("收藏笔记与分类已保存！", "success");
+        await loadRelationList("bookmarks");
+      });
+    }
+
+    const allModals = [els.confirmModal, els.squadApplyModal, els.squadAppsModal, els.kbFolderModal, els.kbMetaModal, els.assistant, els.cmdModal, els.pickerModal, els.postModal, els.profileModal, els.authModal, document.getElementById("nv-ext-vr-modal"), document.getElementById("nv-ext-hub-modal"), document.getElementById("nv-ext-schedule-modal"), document.getElementById("nv-ext-safety-modal"), document.getElementById("nv-ext-feed-modal")].filter(Boolean);
 
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -7264,15 +9512,57 @@
 
     window.addEventListener("focus", () => {
       if (state.user && state.token) {
-        refreshBadges();
-        if (state.view === "chats") loadChatsView();
-        else if (state.view === "notifications") loadNotificationsView();
+        runSyncTick(true);
       }
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && (state.token || state.view === "postDetail")) {
+        runSyncTick(false);
+      } else {
+        scheduleNextSync(false);
+      }
+    });
+
+    window.addEventListener("online", () => {
+      if (state.token || state.view === "postDetail") {
+        runSyncTick(true);
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      state.sync.offline = true;
+      setSyncBannerState("offline", "网络已断开，已保留当前页面与输入草稿，恢复后将自动同步。");
+    });
+
+    if (els.syncRetryBtn) {
+      els.syncRetryBtn.addEventListener("click", () => runSyncTick(true));
+    }
+
+    if (els.chatNewMsgPill) {
+      els.chatNewMsgPill.addEventListener("click", () => {
+        els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+        state.sync.unreadChatJumpCount = 0;
+        els.chatNewMsgPill.hidden = true;
+      });
+    }
+
+    if (els.detailNewCommentsBtn) {
+      els.detailNewCommentsBtn.addEventListener("click", () => {
+        state.sync.pendingDetailNewComments = 0;
+        if (els.detailNewCommentsPill) els.detailNewCommentsPill.hidden = true;
+        const last = state.currentComments[state.currentComments.length - 1];
+        if (last) {
+          state.highlightCommentId = last.id;
+          renderComments();
+        }
+      });
+    }
   }
 
   async function onAuthChanged() {
-    await refreshBadges();
+    await Promise.all([refreshBadges(), loadMyPlayerProfile()]);
+    scheduleNextSync(false);
     const pending = state.pendingAction;
     state.pendingAction = null;
     if (pending) {
@@ -7314,7 +9604,7 @@
       const meRes = await api("GET", "/api/me", undefined, { ignoreTokenInvalidation: true });
       if (meRes.ok && meRes.user) {
         setSession(meRes.user, state.token);
-        await refreshBadges();
+        await Promise.all([refreshBadges(), loadMyPlayerProfile()]);
       } else {
         clearPrivateState();
       }
@@ -7323,7 +9613,1979 @@
     }
 
     await applyHashRoute();
+    scheduleNextSync(false);
   }
 
+  /* ==========================================================================
+     Round 2 Incremental Extensions (nv-ext) — Strictly Isolated Module State
+     ========================================================================== */
+  const EXT_VR_CONN_LABELS = {
+    "": "未设置",
+    standalone: "一体机独立运行",
+    pcvr_wireless: "无线 PCVR 串流",
+    pcvr_wired: "有线 PCVR",
+    console_vr: "主机 VR",
+    other: "其他方式"
+  };
+  const EXT_VR_POSTURE_LABELS = {
+    "": "未设置",
+    standing: "站立游玩",
+    seated: "坐姿游玩",
+    both: "站立 / 坐姿皆可",
+    roomscale: "房间级大空间"
+  };
+  const EXT_VR_LOCO_LABELS = {
+    "": "未设置",
+    teleport: "瞬移优先",
+    smooth: "平滑摇杆移动",
+    hybrid: "混合移动",
+    no_preference: "无特定偏好"
+  };
+  const EXT_VR_SPACE_LABELS = {
+    "": "未设置",
+    compact: "紧凑空间（约 1.5m×1.5m）",
+    medium: "标准空间（约 2m×2m）",
+    spacious: "宽敞空间（2.5m 以上）",
+    unspecified: "暂不说明"
+  };
+  const EXT_VR_COMFORT_OPTIONS = ["防晕渐晕", "分段转向", "低晃动优先", "坐姿友好", "单手辅助", "语音清晰"];
+
+  const extState = {
+    seqs: { vrDevice: 0, vrReports: 0, hub: 0, schedule: 0, safety: 0, feed: 0 },
+    vrDevice: null,
+    vrComfortDraft: new Set(),
+    vrScope: "mine",
+    vrEditingReportId: null,
+    vrReports: [],
+    vrFacets: { headsets: [], tags: [] },
+    vrFilter: { gameId: "", headset: "", tag: "" },
+    vrSpoilerRevealed: new Set(),
+    hubGameId: null,
+    hubTab: "overview",
+    hubData: null,
+    hubReportHeadset: "",
+    hubReportTag: "",
+    scheduleData: null,
+    scheduleWeekStart: "",
+    scheduleSelectedDay: "",
+    scheduleStatusFilter: "all",
+    scheduleReschedulingPostId: null,
+    safetyTab: "prefs",
+    safetyPrefs: null,
+    safetyReports: [],
+    feedTab: "stream",
+    feedCategory: "all",
+    feedItems: [],
+    feedUnreadCount: 0,
+    feedLatestId: 0,
+    subscribedGameIds: new Set()
+  };
+
+  function extEl(id) {
+    return document.getElementById(id);
+  }
+
+  function resetExtPrivateState() {
+    extState.seqs.vrDevice += 1;
+    extState.seqs.vrReports += 1;
+    extState.seqs.hub += 1;
+    extState.seqs.schedule += 1;
+    extState.seqs.safety += 1;
+    extState.seqs.feed += 1;
+    extState.vrDevice = null;
+    extState.vrComfortDraft.clear();
+    extState.vrEditingReportId = null;
+    extState.vrReports = [];
+    extState.vrSpoilerRevealed.clear();
+    extState.hubData = null;
+    extState.scheduleData = null;
+    extState.scheduleSelectedDay = "";
+    extState.scheduleReschedulingPostId = null;
+    extState.safetyPrefs = null;
+    extState.safetyReports = [];
+    extState.feedItems = [];
+    extState.feedUnreadCount = 0;
+    extState.feedLatestId = 0;
+    extState.subscribedGameIds.clear();
+    for (const id of ["nv-ext-vr-modal", "nv-ext-hub-modal", "nv-ext-schedule-modal", "nv-ext-safety-modal", "nv-ext-feed-modal"]) {
+      const m = extEl(id);
+      if (m && !m.hidden) closeModal(m);
+    }
+    for (const id of ["nv-ext-vr-reports-list", "nv-ext-vr-profile-summary", "nv-ext-schedule-list", "nv-ext-safety-reports-list", "nv-ext-blocked-users-list", "nv-ext-hidden-posts-list", "nv-ext-feed-list", "nv-ext-subs-list"]) {
+      const el = extEl(id);
+      if (el) el.replaceChildren();
+    }
+  }
+
+  function formatExtTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function populateExtGameSelect(selectEl, includeAll) {
+    if (!selectEl) return;
+    const prev = selectEl.value;
+    const opts = [];
+    if (includeAll) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "全部游戏";
+      opts.push(o);
+    }
+    for (const g of state.games) {
+      const o = document.createElement("option");
+      o.value = String(g.id);
+      o.textContent = g.name;
+      opts.push(o);
+    }
+    selectEl.replaceChildren(...opts);
+    if (prev && Array.from(selectEl.options).some((o) => o.value === prev)) {
+      selectEl.value = prev;
+    }
+  }
+
+  function renderVrComfortChips() {
+    const wrap = extEl("nv-ext-vr-comfort-chips");
+    if (!wrap) return;
+    const nodes = EXT_VR_COMFORT_OPTIONS.map((label) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nv-ext-chip" + (extState.vrComfortDraft.has(label) ? " is-active" : "");
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", String(extState.vrComfortDraft.has(label)));
+      btn.addEventListener("click", () => {
+        if (extState.vrComfortDraft.has(label)) {
+          extState.vrComfortDraft.delete(label);
+        } else if (extState.vrComfortDraft.size < 6) {
+          extState.vrComfortDraft.add(label);
+        } else {
+          showToast("最多选择 6 项舒适体验偏好。", "info");
+          return;
+        }
+        renderVrComfortChips();
+      });
+      return btn;
+    });
+    wrap.replaceChildren(...nodes);
+  }
+
+  function renderVrDeviceSummary() {
+    const container = extEl("nv-ext-vr-profile-summary");
+    if (!container) return;
+    const d = extState.vrDevice;
+    if (!d) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = "加载设备档案中…";
+      container.replaceChildren(empty);
+      return;
+    }
+    const rows = [
+      ["设备型号", d.headsetModel || "未填写"],
+      ["连接方式", EXT_VR_CONN_LABELS[d.connectionMode] || "未设置"],
+      ["游玩姿势", EXT_VR_POSTURE_LABELS[d.playPosture] || "未设置"],
+      ["移动偏好", EXT_VR_LOCO_LABELS[d.locomotionPref] || "未设置"],
+      ["空间范围", EXT_VR_SPACE_LABELS[d.playSpace] || "未设置"],
+      ["舒适偏好", d.comfortPrefs && d.comfortPrefs.length ? d.comfortPrefs.join(" · ") : "未设置"],
+      ["公开范围", d.visibility === "public" ? "公开展示" : "仅自己可见"]
+    ];
+    if (d.note) rows.push(["个人备注", d.note]);
+    const nodes = rows.map(([k, v]) => {
+      const row = document.createElement("div");
+      row.className = "nv-ext-kv-row";
+      const keyEl = document.createElement("span");
+      keyEl.className = "nv-ext-kv-key";
+      keyEl.textContent = k;
+      const valEl = document.createElement("span");
+      valEl.className = "nv-ext-kv-val";
+      valEl.textContent = v;
+      row.append(keyEl, valEl);
+      return row;
+    });
+    container.replaceChildren(...nodes);
+  }
+
+  function fillVrProfileForm(d) {
+    const src = d || { headsetModel: "", connectionMode: "", playPosture: "", locomotionPref: "", playSpace: "", comfortPrefs: [], note: "", visibility: "private" };
+    extEl("nv-ext-vr-headset").value = src.headsetModel || "";
+    extEl("nv-ext-vr-conn").value = src.connectionMode || "";
+    extEl("nv-ext-vr-posture").value = src.playPosture || "";
+    extEl("nv-ext-vr-locomotion").value = src.locomotionPref || "";
+    extEl("nv-ext-vr-space").value = src.playSpace || "";
+    extEl("nv-ext-vr-visibility").value = src.visibility || "private";
+    extEl("nv-ext-vr-note").value = src.note || "";
+    extState.vrComfortDraft = new Set(src.comfortPrefs || []);
+    renderVrComfortChips();
+  }
+
+  async function loadMyVrDevice() {
+    const seq = ++extState.seqs.vrDevice;
+    if (!state.user || !state.token) return;
+    const res = await api("GET", "/api/me/vr-device");
+    if (seq !== extState.seqs.vrDevice) return;
+    if (!res.ok) {
+      const summary = extEl("nv-ext-vr-profile-summary");
+      if (summary) summary.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), loadMyVrDevice));
+      return;
+    }
+    extState.vrDevice = res.device;
+    renderVrDeviceSummary();
+    fillVrProfileForm(res.device);
+  }
+
+  function renderVrTagFilterOptions() {
+    const sel = extEl("nv-ext-vr-filter-tag");
+    if (!sel) return;
+    const cur = extState.vrFilter.tag;
+    const opts = [Object.assign(document.createElement("option"), { value: "", textContent: "全部标签" })];
+    for (const tag of extState.vrFacets.tags || []) {
+      const o = document.createElement("option");
+      o.value = tag;
+      o.textContent = tag;
+      opts.push(o);
+    }
+    sel.replaceChildren(...opts);
+    sel.value = Array.from(sel.options).some((o) => o.value === cur) ? cur : "";
+  }
+
+  function createVrReportCard(report, options = {}) {
+    const item = document.createElement("article");
+    item.className = "nv-ext-item";
+
+    const top = document.createElement("div");
+    top.className = "nv-ext-item-top";
+
+    const titleWrap = document.createElement("div");
+    const titleEl = document.createElement("div");
+    titleEl.className = "nv-ext-item-title";
+    titleEl.textContent = `${getGameName(report.gameId)} · ${report.headsetModel}`;
+    const meta = document.createElement("div");
+    meta.className = "nv-ext-item-meta";
+    const metaParts = [
+      getUserLabel(report.authorId),
+      EXT_VR_CONN_LABELS[report.connectionMode] || report.connectionMode,
+      EXT_VR_POSTURE_LABELS[report.playPosture] || report.playPosture,
+      formatExtTime(report.updatedAt || report.createdAt)
+    ].filter(Boolean);
+    meta.textContent = metaParts.join(" · ");
+    titleWrap.append(titleEl, meta);
+
+    top.append(titleWrap);
+    if (report.hasSpoiler) {
+      const sp = document.createElement("span");
+      sp.className = "nv-ext-badge nv-ext-badge-warn";
+      sp.textContent = "含剧透";
+      top.append(sp);
+    }
+    item.append(top);
+
+    const shouldMaskSpoiler = Boolean(report.hasSpoiler && !extState.vrSpoilerRevealed.has(report.id) && options.spoilerMode !== "show");
+    if (shouldMaskSpoiler) {
+      const box = document.createElement("div");
+      box.className = "nv-ext-spoiler-box";
+      const txt = document.createElement("span");
+      txt.textContent = "该体验报告包含剧透内容，默认已折叠。";
+      const revealBtn = document.createElement("button");
+      revealBtn.type = "button";
+      revealBtn.className = "btn btn-outline btn-xs";
+      revealBtn.textContent = "展开查看";
+      revealBtn.addEventListener("click", () => {
+        extState.vrSpoilerRevealed.add(report.id);
+        if (options.onRefresh) options.onRefresh();
+        else renderVrReportsList();
+      });
+      box.append(txt, revealBtn);
+      item.append(box);
+    } else {
+      const body = document.createElement("p");
+      body.className = "nv-ext-item-body";
+      body.textContent = report.summary;
+      item.append(body);
+    }
+
+    if (report.tags && report.tags.length > 0) {
+      const tagsRow = document.createElement("div");
+      tagsRow.className = "nv-ext-chip-group";
+      for (const t of report.tags) {
+        const tagBtn = document.createElement("button");
+        tagBtn.type = "button";
+        tagBtn.className = "nv-ext-tag nv-ext-tag-btn";
+        tagBtn.textContent = `#${t}`;
+        tagBtn.addEventListener("click", () => {
+          if (options.onTagClick) {
+            options.onTagClick(t);
+          } else {
+            extState.vrFilter.tag = extState.vrFilter.tag === t ? "" : t;
+            loadVrReports();
+          }
+        });
+        tagsRow.append(tagBtn);
+      }
+      item.append(tagsRow);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "nv-ext-item-actions";
+    if (report.sourcePostValid && report.postId) {
+      const linkBtn = document.createElement("button");
+      linkBtn.type = "button";
+      linkBtn.className = "nv-ext-link-btn";
+      linkBtn.textContent = `查看关联原帖 #${report.postId} ›`;
+      linkBtn.addEventListener("click", () => {
+        const vrModal = extEl("nv-ext-vr-modal");
+        if (vrModal && !vrModal.hidden) closeModal(vrModal);
+        if (options.onBeforeNavigate) options.onBeforeNavigate();
+        navigateTo("postDetail", { postId: report.postId, returnView: state.view });
+      });
+      actions.append(linkBtn);
+    } else if (report.sourcePostDeleted) {
+      const delTag = document.createElement("span");
+      delTag.className = "nv-ext-badge nv-ext-badge-neutral";
+      delTag.textContent = "关联原帖已删除";
+      actions.append(delTag);
+    }
+
+    if (state.user && report.authorId === state.user.id && !options.readOnly) {
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "nv-ext-link-btn";
+      editBtn.textContent = "编辑";
+      editBtn.addEventListener("click", () => openVrReportEditor(report));
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "nv-ext-link-btn";
+      delBtn.style.color = "var(--accent-danger)";
+      delBtn.textContent = "删除";
+      delBtn.addEventListener("click", () => {
+        openConfirm("删除体验报告", "确认删除这条玩家体验报告吗？删除后无法恢复。", async () => {
+          const res = await api("DELETE", `/api/vr-reports/${report.id}`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          showToast("体验报告已删除。", "success");
+          await loadVrReports();
+        });
+      });
+      actions.append(editBtn, delBtn);
+    }
+
+    if (actions.childNodes.length > 0) item.append(actions);
+    return item;
+  }
+
+  function renderVrReportsList() {
+    const list = extEl("nv-ext-vr-reports-list");
+    if (!list) return;
+    if (extState.vrReports.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = extState.vrScope === "mine"
+        ? "还没有填写体验报告，点击右上角「新增报告」记录真实设备体验。"
+        : "当前筛选条件下暂无玩家体验报告。";
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...extState.vrReports.map((r) => createVrReportCard(r, {
+      spoilerMode: extState.safetyPrefs ? extState.safetyPrefs.spoilerMode : "hide"
+    })));
+  }
+
+  async function loadVrReports() {
+    const seq = ++extState.seqs.vrReports;
+    const list = extEl("nv-ext-vr-reports-list");
+    if (list) renderSkeletonList(list, 2);
+
+    const params = new URLSearchParams();
+    if (extState.vrScope === "mine") params.set("mine", "1");
+    if (extState.vrFilter.gameId) params.set("gameId", extState.vrFilter.gameId);
+    if (extState.vrFilter.headset.trim()) params.set("headset", extState.vrFilter.headset.trim());
+    if (extState.vrFilter.tag) params.set("tag", extState.vrFilter.tag);
+
+    const res = await api("GET", `/api/vr-reports?${params.toString()}`);
+    if (seq !== extState.seqs.vrReports) return;
+    if (!res.ok) {
+      if (list) list.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), loadVrReports));
+      return;
+    }
+    extState.vrReports = res.reports || [];
+    extState.vrFacets = res.facets || { headsets: [], tags: [] };
+    await ensureUsersLoaded(extState.vrReports.map((r) => r.authorId));
+    if (seq !== extState.seqs.vrReports) return;
+    renderVrTagFilterOptions();
+    renderVrReportsList();
+  }
+
+  function openVrReportEditor(report, presetGameId) {
+    const form = extEl("nv-ext-vr-report-form");
+    const err = extEl("nv-ext-vr-report-error");
+    if (!form) return;
+    err.hidden = true;
+    populateExtGameSelect(extEl("nv-ext-rep-game"), false);
+    if (report) {
+      extState.vrEditingReportId = report.id;
+      extEl("nv-ext-vr-report-form-title").textContent = `编辑体验报告 #${report.id}`;
+      extEl("nv-ext-rep-submit-btn").textContent = "保存修改";
+      extEl("nv-ext-rep-game").value = String(report.gameId);
+      extEl("nv-ext-rep-game").disabled = true;
+      extEl("nv-ext-rep-headset").value = report.headsetModel;
+      extEl("nv-ext-rep-conn").value = report.connectionMode;
+      extEl("nv-ext-rep-posture").value = report.playPosture;
+      extEl("nv-ext-rep-tags").value = (report.tags || []).join(", ");
+      extEl("nv-ext-rep-post-id").value = report.postId ? String(report.postId) : "";
+      extEl("nv-ext-rep-summary").value = report.summary;
+      extEl("nv-ext-rep-spoiler").checked = Boolean(report.hasSpoiler);
+    } else {
+      extState.vrEditingReportId = null;
+      extEl("nv-ext-vr-report-form-title").textContent = "新增玩家体验报告";
+      extEl("nv-ext-rep-submit-btn").textContent = "发布体验报告";
+      extEl("nv-ext-rep-game").disabled = false;
+      if (presetGameId) extEl("nv-ext-rep-game").value = String(presetGameId);
+      else if (extState.vrFilter.gameId) extEl("nv-ext-rep-game").value = extState.vrFilter.gameId;
+      extEl("nv-ext-rep-headset").value = (extState.vrDevice && extState.vrDevice.headsetModel) || "";
+      extEl("nv-ext-rep-conn").value = (extState.vrDevice && extState.vrDevice.connectionMode) || "standalone";
+      extEl("nv-ext-rep-posture").value = (extState.vrDevice && extState.vrDevice.playPosture) || "standing";
+      extEl("nv-ext-rep-tags").value = "";
+      extEl("nv-ext-rep-post-id").value = "";
+      extEl("nv-ext-rep-summary").value = "";
+      extEl("nv-ext-rep-spoiler").checked = false;
+    }
+    updateCharCounter(extEl("nv-ext-rep-summary"), extEl("nv-ext-rep-summary-count"), 1000);
+    form.hidden = false;
+    extEl("nv-ext-rep-headset").focus();
+  }
+
+  async function openVrModal(options = {}) {
+    if (!requireLogin("请先登录后管理 VR 设备档案与体验报告。", () => openVrModal(options))) return;
+    if (!els.profileModal.hidden) closeModal(els.profileModal);
+    const modal = extEl("nv-ext-vr-modal");
+    if (!modal) return;
+    populateExtGameSelect(extEl("nv-ext-vr-filter-game"), true);
+    populateExtGameSelect(extEl("nv-ext-rep-game"), false);
+    if (options.gameId) {
+      extState.vrFilter.gameId = String(options.gameId);
+      extEl("nv-ext-vr-filter-game").value = extState.vrFilter.gameId;
+    }
+    extEl("nv-ext-vr-profile-form").hidden = true;
+    extEl("nv-ext-vr-profile-error").hidden = true;
+    extEl("nv-ext-vr-report-form").hidden = true;
+    extEl("nv-ext-vr-report-error").hidden = true;
+    openModal(modal);
+    await Promise.all([loadMyVrDevice(), loadVrReports()]);
+    if (options.openComposer) {
+      openVrReportEditor(null, options.gameId);
+    }
+  }
+
+  /* --- Module 2: Game Community Hub UI --- */
+  function jumpFromHubToForum(gameId, boardId) {
+    const hubModal = extEl("nv-ext-hub-modal");
+    if (hubModal && !hubModal.hidden) closeModal(hubModal);
+    state.forumFilter.gameId = String(gameId);
+    state.forumFilter.boardId = boardId ? String(boardId) : "";
+    state.forumFilter.recruitStatus = "";
+    state.forumFilter.qaStatus = "";
+    state.forumFilter.q = "";
+    state.forumFilter.page = 1;
+    navigateTo("forum");
+  }
+
+  function jumpFromHubToPost(postId) {
+    const hubModal = extEl("nv-ext-hub-modal");
+    if (hubModal && !hubModal.hidden) closeModal(hubModal);
+    navigateTo("postDetail", { postId, returnView: state.view });
+  }
+
+  function buildHubPostRow(post, extraMeta) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nv-ext-hub-row-btn";
+    const main = document.createElement("span");
+    main.className = "nv-ext-hub-row-main";
+    const title = document.createElement("span");
+    title.className = "nv-ext-hub-row-title";
+    title.textContent = post.title;
+    const sub = document.createElement("span");
+    sub.className = "nv-ext-hub-row-sub";
+    const parts = [getUserLabel(post.authorId), `${post.commentCount} 回复`];
+    if (extraMeta) parts.push(extraMeta);
+    sub.textContent = parts.join(" · ");
+    main.append(title, sub);
+    const chev = document.createElement("span");
+    chev.className = "nv-ext-chevron";
+    chev.setAttribute("aria-hidden", "true");
+    chev.textContent = "›";
+    btn.append(main, chev);
+    btn.addEventListener("click", () => jumpFromHubToPost(post.id));
+    return btn;
+  }
+
+  function renderGameHubTabs() {
+    const tabBar = extEl("nv-ext-hub-tabs");
+    if (!tabBar || !extState.hubData) return;
+    const c = extState.hubData.counts;
+    const defs = [
+      ["overview", "概览"],
+      ["discussions", `讨论 (${c.discussionCount})`],
+      ["guides", `攻略 (${c.guideCount})`],
+      ["squads", `组队 (${c.squadCount})`],
+      ["qa", `问答 (${c.qaCount})`],
+      ["reports", `体验 (${c.vrReportCount})`]
+    ];
+    const btns = defs.map(([key, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "nv-ext-tab" + (extState.hubTab === key ? " is-active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(extState.hubTab === key));
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        extState.hubTab = key;
+        renderGameHubTabs();
+        renderGameHubBody();
+      });
+      return b;
+    });
+    tabBar.replaceChildren(...btns);
+  }
+
+  function renderGameHubHeaderActions() {
+    const wrap = extEl("nv-ext-hub-head-actions");
+    if (!wrap || !extState.hubData) return;
+    const nodes = [];
+    if (typeof buildHubSubscribeButton === "function") {
+      nodes.push(buildHubSubscribeButton(extState.hubData));
+    }
+    const writeRep = document.createElement("button");
+    writeRep.type = "button";
+    writeRep.className = "btn btn-outline btn-xs";
+    writeRep.textContent = "写体验";
+    writeRep.addEventListener("click", () => {
+      const gid = extState.hubGameId;
+      const hubModal = extEl("nv-ext-hub-modal");
+      if (hubModal && !hubModal.hidden) closeModal(hubModal);
+      openVrModal({ gameId: gid, openComposer: true });
+    });
+    nodes.push(writeRep);
+    wrap.replaceChildren(...nodes);
+  }
+
+  function renderGameHubBody() {
+    const body = extEl("nv-ext-hub-body");
+    if (!body || !extState.hubData) return;
+    const data = extState.hubData;
+    const gid = data.game.id;
+    const nodes = [];
+
+    if (data.counts.filteredBySafetyCount > 0) {
+      const notice = document.createElement("div");
+      notice.className = "nv-ext-hub-notice";
+      notice.textContent = `已按你的个人屏蔽偏好隐藏 ${data.counts.filteredBySafetyCount} 条内容（仅作用于社区中心等新增视图）。`;
+      nodes.push(notice);
+    }
+
+    if (extState.hubTab === "overview") {
+      const ov = data.overview;
+      const hasAny = data.counts.totalPosts > 0 || data.counts.vrReportCount > 0;
+      if (!hasAny) {
+        const empty = document.createElement("div");
+        empty.className = "nv-ext-empty";
+        empty.textContent = `《${data.game.name}》社区目前还没有帖子或体验报告，你可以先去论坛发帖或撰写首条设备体验。`;
+        nodes.push(empty);
+      } else {
+        const makeBlock = (title, items, boardId, renderRow, emptyText) => {
+          const sec = document.createElement("section");
+          sec.className = "nv-ext-hub-section";
+          const head = document.createElement("div");
+          head.className = "nv-ext-block-head";
+          const h3 = document.createElement("h3");
+          h3.className = "nv-ext-block-title";
+          h3.textContent = title;
+          const allLink = document.createElement("button");
+          allLink.type = "button";
+          allLink.className = "nv-ext-link-btn";
+          allLink.textContent = "查看全部 ›";
+          allLink.addEventListener("click", () => {
+            if (boardId === "reports") {
+              extState.hubTab = "reports";
+              renderGameHubTabs();
+              renderGameHubBody();
+            } else {
+              jumpFromHubToForum(gid, boardId);
+            }
+          });
+          head.append(h3, allLink);
+          sec.append(head);
+          if (items.length === 0) {
+            const e = document.createElement("div");
+            e.className = "nv-ext-empty";
+            e.textContent = emptyText;
+            sec.append(e);
+          } else {
+            const list = document.createElement("div");
+            list.className = "nv-ext-list";
+            list.append(...items.map(renderRow));
+            sec.append(list);
+          }
+          return sec;
+        };
+
+        nodes.push(
+          makeBlock(
+            "正在招募",
+            ov.activeSquads,
+            4,
+            (p) => buildHubPostRow(p, p.squad ? `剩余 ${p.squad.remainingSlots} 名额 · ${p.squad.startTime.replace("T", " ")}` : "招募中"),
+            "当前没有进行中的队伍招募。"
+          ),
+          makeBlock(
+            "热门攻略",
+            ov.hotGuides,
+            2,
+            (p) => buildHubPostRow(p, "攻略交流"),
+            "还没有《" + data.game.name + "》的攻略帖子。"
+          ),
+          makeBlock(
+            "最新体验报告",
+            ov.recentReports,
+            "reports",
+            (r) => createVrReportCard(r, {
+              readOnly: true,
+              spoilerMode: data.viewer && data.viewer.spoilerMode,
+              onRefresh: renderGameHubBody,
+              onBeforeNavigate: () => {
+                const m = extEl("nv-ext-hub-modal");
+                if (m && !m.hidden) closeModal(m);
+              }
+            }),
+            "还没有玩家分享该游戏的设备体验报告。"
+          )
+        );
+      }
+    } else if (extState.hubTab === "reports") {
+      const head = document.createElement("div");
+      head.className = "nv-ext-block-head";
+      const h3 = document.createElement("h3");
+      h3.className = "nv-ext-block-title";
+      h3.textContent = "玩家体验报告";
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "btn btn-primary btn-xs";
+      addBtn.textContent = "新增体验报告";
+      addBtn.addEventListener("click", () => {
+        const m = extEl("nv-ext-hub-modal");
+        if (m && !m.hidden) closeModal(m);
+        openVrModal({ gameId: gid, openComposer: true });
+      });
+      head.append(h3, addBtn);
+      nodes.push(head);
+
+      const facets = data.sections.reportFacets || { headsets: [], tags: [] };
+      const filterRow = document.createElement("div");
+      filterRow.className = "nv-ext-filter-row";
+      const hSel = document.createElement("select");
+      hSel.setAttribute("aria-label", "按头显筛选");
+      hSel.append(Object.assign(document.createElement("option"), { value: "", textContent: "全部设备" }));
+      for (const h of facets.headsets) hSel.append(Object.assign(document.createElement("option"), { value: h, textContent: h }));
+      hSel.value = extState.hubReportHeadset;
+      hSel.addEventListener("change", () => { extState.hubReportHeadset = hSel.value; renderGameHubBody(); });
+
+      const tSel = document.createElement("select");
+      tSel.setAttribute("aria-label", "按标签筛选");
+      tSel.append(Object.assign(document.createElement("option"), { value: "", textContent: "全部标签" }));
+      for (const t of facets.tags) tSel.append(Object.assign(document.createElement("option"), { value: t, textContent: t }));
+      tSel.value = extState.hubReportTag;
+      tSel.addEventListener("change", () => { extState.hubReportTag = tSel.value; renderGameHubBody(); });
+      filterRow.append(hSel, tSel);
+      nodes.push(filterRow);
+
+      const filtered = (data.sections.reports || []).filter((r) => {
+        if (extState.hubReportHeadset && r.headsetModel !== extState.hubReportHeadset) return false;
+        if (extState.hubReportTag && !(r.tags || []).includes(extState.hubReportTag)) return false;
+        return true;
+      });
+      if (filtered.length === 0) {
+        const e = document.createElement("div");
+        e.className = "nv-ext-empty";
+        e.textContent = "当前条件下暂无玩家体验报告。";
+        nodes.push(e);
+      } else {
+        const list = document.createElement("div");
+        list.className = "nv-ext-list";
+        list.append(...filtered.map((r) => createVrReportCard(r, {
+          readOnly: true,
+          spoilerMode: data.viewer && data.viewer.spoilerMode,
+          onRefresh: renderGameHubBody,
+          onTagClick: (t) => { extState.hubReportTag = extState.hubReportTag === t ? "" : t; renderGameHubBody(); },
+          onBeforeNavigate: () => {
+            const m = extEl("nv-ext-hub-modal");
+            if (m && !m.hidden) closeModal(m);
+          }
+        })));
+        nodes.push(list);
+      }
+    } else {
+      const boardMap = { discussions: 1, guides: 2, qa: 3, squads: 4 };
+      const labelMap = { discussions: "综合讨论", guides: "攻略交流", qa: "问题求助", squads: "组队招募" };
+      const items = data.sections[extState.hubTab] || [];
+      const head = document.createElement("div");
+      head.className = "nv-ext-block-head";
+      const h3 = document.createElement("h3");
+      h3.className = "nv-ext-block-title";
+      h3.textContent = labelMap[extState.hubTab] || "内容列表";
+      const forumLink = document.createElement("button");
+      forumLink.type = "button";
+      forumLink.className = "nv-ext-link-btn";
+      forumLink.textContent = "前往原论坛版块 ›";
+      forumLink.addEventListener("click", () => jumpFromHubToForum(gid, boardMap[extState.hubTab]));
+      head.append(h3, forumLink);
+      nodes.push(head);
+
+      if (items.length === 0) {
+        const e = document.createElement("div");
+        e.className = "nv-ext-empty";
+        e.textContent = `《${data.game.name}》在「${labelMap[extState.hubTab]}」下暂无帖子。`;
+        nodes.push(e);
+      } else {
+        const list = document.createElement("div");
+        list.className = "nv-ext-list";
+        list.append(...items.map((p) => {
+          let extra = "";
+          if (extState.hubTab === "qa") extra = p.qaSolved ? "已解决" : "待解答";
+          if (extState.hubTab === "squads") {
+            extra = p.squad
+              ? (p.squad.cancelled ? "活动已取消" : `剩余 ${p.squad.remainingSlots}/${p.squad.capacity} · ${p.squad.startTime.replace("T", " ")}`)
+              : (p.recruitStatus === "open" ? "招募中" : p.recruitStatus === "full" ? "已满员" : "已结束");
+          }
+          const wrap = document.createElement("div");
+          wrap.className = "nv-ext-hub-row-wrap";
+          wrap.append(buildHubPostRow(p, extra));
+          if (extState.hubTab === "squads" && p.squad && !p.squad.cancelled && p.squad.remainingSlots === 0 && p.recruitStatus !== "closed") {
+            const wlBtn = document.createElement("button");
+            wlBtn.type = "button";
+            wlBtn.className = "nv-ext-link-btn";
+            wlBtn.style.marginLeft = "4px";
+            wlBtn.textContent = `满员候补${p.squad.waitlistCount ? `（${p.squad.waitlistCount}）` : ""}`;
+            wlBtn.addEventListener("click", async () => {
+              if (!requireLogin("请先登录后加入候补名单。", () => openGameHubModal(gid))) return;
+              const res = await api("POST", `/api/schedule/events/${p.id}/waitlist`, { role: "任意", note: "" });
+              if (!res.ok) {
+                showToast(formatError(res.error, res.message), "error");
+                return;
+              }
+              showToast("已加入该活动候补名单，可在「我的日程」查看。", "success");
+              await loadGameHubData(gid);
+            });
+            wrap.append(wlBtn);
+          }
+          if (typeof appendHubContextualReportBtn === "function") {
+            appendHubContextualReportBtn(wrap, "post", p.id, p.title);
+          }
+          return wrap;
+        }));
+        nodes.push(list);
+      }
+    }
+
+    body.replaceChildren(...nodes);
+  }
+
+  async function openGameHubModal(gameId) {
+    const gid = Number(gameId);
+    if (!Number.isInteger(gid)) return;
+    const modal = extEl("nv-ext-hub-modal");
+    if (!modal) return;
+    extState.hubGameId = gid;
+    extState.hubTab = "overview";
+    extState.hubReportHeadset = "";
+    extState.hubReportTag = "";
+    const game = state.gamesById.get(gid);
+    if (game) {
+      extEl("nv-ext-hub-cover").src = getGameCoverUrl(game.id);
+      extEl("nv-ext-hub-cover").alt = `${game.name} 封面`;
+      extEl("nv-ext-hub-title").textContent = `${game.name} · 社区中心`;
+      extEl("nv-ext-hub-meta").textContent = `${game.genre} · ${(game.tags || []).join(" / ")}`;
+      extEl("nv-ext-hub-desc").textContent = game.description || "";
+    }
+    const body = extEl("nv-ext-hub-body");
+    renderSkeletonList(body, 3);
+    openModal(modal);
+    await loadGameHubData(gid);
+  }
+
+  async function loadGameHubData(gid) {
+    const seq = ++extState.seqs.hub;
+    const body = extEl("nv-ext-hub-body");
+    const res = await api("GET", `/api/games/${gid}/hub`);
+    if (seq !== extState.seqs.hub) return;
+    if (!res.ok) {
+      if (body) body.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), () => loadGameHubData(gid)));
+      return;
+    }
+    extState.hubData = res;
+    const userIds = [
+      ...(res.sections.discussions || []).map((p) => p.authorId),
+      ...(res.sections.guides || []).map((p) => p.authorId),
+      ...(res.sections.squads || []).map((p) => p.authorId),
+      ...(res.sections.qa || []).map((p) => p.authorId),
+      ...(res.sections.reports || []).map((r) => r.authorId)
+    ];
+    await ensureUsersLoaded(userIds);
+    if (seq !== extState.seqs.hub) return;
+    renderGameHubHeaderActions();
+    renderGameHubTabs();
+    renderGameHubBody();
+  }
+
+  /* --- Module 3: Game Activity & Squad Schedule UI --- */
+  function shiftDateStr(dateStr, days) {
+    const base = Date.parse(`${dateStr}T12:00:00+08:00`);
+    const next = new Date(base + days * 86400 * 1000 + 8 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${next.getUTCFullYear()}-${p(next.getUTCMonth() + 1)}-${p(next.getUTCDate())}`;
+  }
+
+  function renderScheduleView() {
+    const data = extState.scheduleData;
+    const strip = extEl("nv-ext-sch-day-strip");
+    const list = extEl("nv-ext-schedule-list");
+    const labelEl = extEl("nv-ext-sch-week-label");
+    const clearDayBtn = extEl("nv-ext-sch-clear-day");
+    if (!data || !strip || !list) return;
+
+    const firstDay = data.weekDays[0]?.date || "";
+    const lastDay = data.weekDays[6]?.date || "";
+    if (labelEl) {
+      labelEl.textContent = `${firstDay} ~ ${lastDay}${data.conflictCount ? ` · ${data.conflictCount} 项时间冲突` : ""}`;
+    }
+    if (clearDayBtn) {
+      clearDayBtn.hidden = !extState.scheduleSelectedDay;
+    }
+
+    const dayBtns = data.weekDays.map((d) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nv-ext-sch-day-btn" + (extState.scheduleSelectedDay === d.date ? " is-selected" : "");
+      btn.setAttribute("aria-pressed", String(extState.scheduleSelectedDay === d.date));
+      const l = document.createElement("span");
+      l.className = "nv-ext-sch-day-label";
+      l.textContent = d.label;
+      const n = document.createElement("span");
+      n.className = "nv-ext-sch-day-num";
+      n.textContent = String(d.dayNum);
+      const dot = document.createElement("span");
+      dot.className = "nv-ext-sch-dot" + (d.count === 0 ? " is-empty" : d.hasConflict ? " is-conflict" : "");
+      dot.setAttribute("aria-hidden", "true");
+      btn.append(l, n, dot);
+      btn.addEventListener("click", () => {
+        extState.scheduleSelectedDay = extState.scheduleSelectedDay === d.date ? "" : d.date;
+        renderScheduleView();
+      });
+      return btn;
+    });
+    strip.replaceChildren(...dayBtns);
+
+    const statusLabels = {
+      confirmed: ["已确认", "nv-ext-badge-ok"],
+      pending: ["待审批", "nv-ext-badge-warn"],
+      waitlisted: ["候补中", "nv-ext-badge-neutral"],
+      cancelled: ["已取消", "nv-ext-badge-danger"],
+      ended: ["已结束", "nv-ext-badge-neutral"]
+    };
+
+    const filtered = (data.events || []).filter((ev) => {
+      if (extState.scheduleSelectedDay && !(ev.coverDays || []).includes(extState.scheduleSelectedDay)) return false;
+      if (extState.scheduleStatusFilter !== "all" && ev.status !== extState.scheduleStatusFilter) return false;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = extState.scheduleSelectedDay
+        ? `${extState.scheduleSelectedDay} 暂无匹配的组队日程。`
+        : "当前暂无日程。发起或申请带起止时间的结构化组队招募后，将自动出现在这里。";
+      list.replaceChildren(empty);
+      return;
+    }
+
+    const cards = filtered.map((ev) => {
+      const item = document.createElement("article");
+      item.className = "nv-ext-item";
+      const row = document.createElement("div");
+      row.className = "nv-ext-sch-row";
+
+      const timeCol = document.createElement("div");
+      const startHM = ev.startTime.slice(11, 16);
+      const endHM = ev.endTime.slice(11, 16);
+      const mainTime = document.createElement("div");
+      mainTime.className = "nv-ext-sch-time";
+      mainTime.textContent = `${startHM}–${ev.spansMidnight ? "次日 " : ""}${endHM}`;
+      const subTime = document.createElement("div");
+      subTime.className = "nv-ext-sch-time-sub";
+      subTime.textContent = ev.day;
+      timeCol.append(mainTime, subTime);
+
+      const contentCol = document.createElement("div");
+      contentCol.style.display = "flex";
+      contentCol.style.flexDirection = "column";
+      contentCol.style.gap = "6px";
+      contentCol.style.minWidth = "0";
+
+      const top = document.createElement("div");
+      top.className = "nv-ext-item-top";
+      const titleEl = document.createElement("div");
+      titleEl.className = "nv-ext-item-title";
+      titleEl.textContent = `${ev.gameName} · ${ev.title}`;
+      const [stText, stCls] = statusLabels[ev.status] || [ev.status, "nv-ext-badge-neutral"];
+      const badge = document.createElement("span");
+      badge.className = `nv-ext-badge ${stCls}`;
+      badge.textContent = stText;
+      top.append(titleEl, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "nv-ext-item-meta";
+      meta.textContent = `${ev.isCaptain ? "队长" : "位置"}：${ev.myRole} · 成员 ${ev.memberCount}/${ev.capacity}${ev.cancelReason ? ` · 取消原因：${ev.cancelReason}` : ""}`;
+      contentCol.append(top, meta);
+
+      if (ev.conflicts && ev.conflicts.length > 0) {
+        const warn = document.createElement("div");
+        warn.className = "nv-ext-sch-conflict";
+        warn.textContent = `时间重叠提醒：与「${ev.conflicts.map((c) => c.title).join("」「")}」存在时间交集`;
+        contentCol.append(warn);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "nv-ext-item-actions";
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "nv-ext-link-btn";
+      jumpBtn.textContent = "查看原招募 ›";
+      jumpBtn.addEventListener("click", () => {
+        closeModal(extEl("nv-ext-schedule-modal"));
+        navigateTo("postDetail", { postId: ev.postId, returnView: state.view });
+      });
+      actions.append(jumpBtn);
+
+      if (ev.isCaptain && ev.status !== "cancelled") {
+        const reschedBtn = document.createElement("button");
+        reschedBtn.type = "button";
+        reschedBtn.className = "nv-ext-link-btn";
+        reschedBtn.textContent = "调整时间";
+        reschedBtn.addEventListener("click", () => {
+          extState.scheduleReschedulingPostId = ev.postId;
+          extEl("nv-ext-sch-reschedule-title").textContent = `调整「${ev.title}」活动时间`;
+          extEl("nv-ext-sch-start-input").value = ev.startTime;
+          extEl("nv-ext-sch-end-input").value = ev.endTime;
+          extEl("nv-ext-sch-error").hidden = true;
+          extEl("nv-ext-sch-reschedule-form").hidden = false;
+          extEl("nv-ext-sch-start-input").focus();
+        });
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "nv-ext-link-btn";
+        cancelBtn.style.color = "var(--accent-danger)";
+        cancelBtn.textContent = "取消活动";
+        cancelBtn.addEventListener("click", () => {
+          openConfirm("取消本次活动", `确认将「${ev.title}」标记为已取消吗？取消后将不再触发时间冲突提醒。`, async () => {
+            const res = await api("POST", `/api/schedule/events/${ev.postId}/cancel`, { reason: "队长取消活动" });
+            if (!res.ok) {
+              showToast(formatError(res.error, res.message), "error");
+              return;
+            }
+            showToast("活动已取消。", "success");
+            await loadMySchedule();
+          });
+        });
+        actions.append(reschedBtn, cancelBtn);
+      }
+
+      if (ev.relation === "waitlisted") {
+        const leaveWlBtn = document.createElement("button");
+        leaveWlBtn.type = "button";
+        leaveWlBtn.className = "nv-ext-link-btn";
+        leaveWlBtn.style.color = "var(--accent-danger)";
+        leaveWlBtn.textContent = "退出候补";
+        leaveWlBtn.addEventListener("click", async () => {
+          const res = await api("DELETE", `/api/schedule/events/${ev.postId}/waitlist`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          showToast("已退出候补名单。", "info");
+          await loadMySchedule();
+        });
+        actions.append(leaveWlBtn);
+      }
+
+      if (ev.isCaptain && ev.waitlist && ev.waitlist.length > 0 && ev.status !== "cancelled") {
+        for (const wl of ev.waitlist) {
+          const promBtn = document.createElement("button");
+          promBtn.type = "button";
+          promBtn.className = "btn btn-outline btn-xs";
+          promBtn.disabled = ev.remainingSlots <= 0;
+          promBtn.textContent = ev.remainingSlots > 0
+            ? `转正候补 ${getUserLabel(wl.userId)} (${wl.role})`
+            : `候补中：${getUserLabel(wl.userId)}（满员待空位）`;
+          promBtn.addEventListener("click", async () => {
+            const res = await api("POST", `/api/schedule/events/${ev.postId}/waitlist/${wl.id}/promote`, {});
+            if (!res.ok) {
+              showToast(formatError(res.error, res.message), "error");
+              return;
+            }
+            showToast(`已将 ${getUserLabel(wl.userId)} 转正加入队伍。`, "success");
+            await loadMySchedule();
+          });
+          actions.append(promBtn);
+        }
+      }
+
+      contentCol.append(actions);
+      row.append(timeCol, contentCol);
+      item.append(row);
+      return item;
+    });
+    list.replaceChildren(...cards);
+  }
+
+  async function loadMySchedule() {
+    const seq = ++extState.seqs.schedule;
+    const list = extEl("nv-ext-schedule-list");
+    if (list) renderSkeletonList(list, 2);
+    const qs = extState.scheduleWeekStart ? `?weekStart=${encodeURIComponent(extState.scheduleWeekStart)}` : "";
+    const res = await api("GET", `/api/me/schedule${qs}`);
+    if (seq !== extState.seqs.schedule) return;
+    if (!res.ok) {
+      if (list) list.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), loadMySchedule));
+      return;
+    }
+    extState.scheduleData = res;
+    extState.scheduleWeekStart = res.weekStart;
+    const userIds = [];
+    for (const ev of res.events || []) {
+      userIds.push(ev.captainId);
+      for (const w of ev.waitlist || []) userIds.push(w.userId);
+    }
+    await ensureUsersLoaded(userIds);
+    if (seq !== extState.seqs.schedule) return;
+    renderScheduleView();
+  }
+
+  async function openScheduleModal() {
+    if (!requireLogin("请先登录后查看个人组队日程。", openScheduleModal)) return;
+    if (!els.profileModal.hidden) closeModal(els.profileModal);
+    const modal = extEl("nv-ext-schedule-modal");
+    if (!modal) return;
+    extEl("nv-ext-sch-error").hidden = true;
+    extEl("nv-ext-sch-reschedule-form").hidden = true;
+    extState.scheduleSelectedDay = "";
+    openModal(modal);
+    await loadMySchedule();
+  }
+
+  /* --- Module 4: Community Trust & Content Governance UI --- */
+  const EXT_SAFETY_REASON_LABELS = {
+    spam: "垃圾广告 / 刷屏",
+    harassment: "人身攻击 / 不友善",
+    spoiler: "未标注剧情剧透",
+    misinformation: "虚假或误导信息",
+    off_topic: "偏离主题",
+    other: "其他问题"
+  };
+  const EXT_SAFETY_TARGET_LABELS = {
+    post: "帖子",
+    comment: "评论",
+    vr_report: "体验报告"
+  };
+
+  function parseTargetIdInput(raw) {
+    const s = String(raw || "").trim();
+    const postLink = /#?post\/(\d+)/i.exec(s);
+    if (postLink) return Number(postLink[1]);
+    if (/^\d+$/.test(s)) return Number(s);
+    return NaN;
+  }
+
+  function appendHubContextualReportBtn(wrap, targetType, targetId, labelTitle) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nv-ext-ctx-btn";
+    btn.setAttribute("aria-label", `举报 ${labelTitle || targetId}`);
+    btn.textContent = "举报";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const hubModal = extEl("nv-ext-hub-modal");
+      if (hubModal && !hubModal.hidden) closeModal(hubModal);
+      openSafetyModal({ tab: "new-report", targetType, targetId });
+    });
+    wrap.append(btn);
+  }
+
+  function switchSafetyTab(tab) {
+    extState.safetyTab = tab;
+    document.querySelectorAll("[data-safety-tab]").forEach((t) => {
+      const active = t.dataset.safetyTab === tab;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    for (const k of ["prefs", "reports", "new-report", "privacy"]) {
+      const pane = extEl(`nv-ext-safety-pane-${k}`);
+      if (pane) pane.hidden = k !== tab;
+    }
+    extEl("nv-ext-safety-error").hidden = true;
+  }
+
+  function renderSafetyPrefs() {
+    const prefs = extState.safetyPrefs;
+    const blockedList = extEl("nv-ext-blocked-users-list");
+    const hiddenList = extEl("nv-ext-hidden-posts-list");
+    if (!prefs || !blockedList || !hiddenList) return;
+    extEl("nv-ext-spoiler-mode").value = prefs.spoilerMode || "hide";
+
+    if (prefs.blockedUserIds.length === 0) {
+      const e = document.createElement("div");
+      e.className = "nv-ext-empty";
+      e.textContent = "当前没有屏蔽的玩家。";
+      blockedList.replaceChildren(e);
+    } else {
+      blockedList.replaceChildren(...prefs.blockedUserIds.map((uid) => {
+        const row = document.createElement("div");
+        row.className = "nv-ext-kv-row";
+        const name = document.createElement("span");
+        name.className = "nv-ext-item-title";
+        name.textContent = `${getUserLabel(uid)} (ID #${uid})`;
+        const unBtn = document.createElement("button");
+        unBtn.type = "button";
+        unBtn.className = "btn btn-outline btn-xs";
+        unBtn.textContent = "取消屏蔽";
+        unBtn.addEventListener("click", async () => {
+          const res = await api("DELETE", `/api/me/safety/blocks/${uid}`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          extState.safetyPrefs = res.preferences;
+          renderSafetyPrefs();
+          showToast("已取消屏蔽。", "info");
+        });
+        row.append(name, unBtn);
+        return row;
+      }));
+    }
+
+    if (prefs.hiddenPostIds.length === 0) {
+      const e = document.createElement("div");
+      e.className = "nv-ext-empty";
+      e.textContent = "当前没有隐藏的帖子。";
+      hiddenList.replaceChildren(e);
+    } else {
+      hiddenList.replaceChildren(...prefs.hiddenPostIds.map((pid) => {
+        const row = document.createElement("div");
+        row.className = "nv-ext-kv-row";
+        const name = document.createElement("span");
+        name.className = "nv-ext-item-title";
+        name.textContent = `帖子 #${pid}`;
+        const unBtn = document.createElement("button");
+        unBtn.type = "button";
+        unBtn.className = "btn btn-outline btn-xs";
+        unBtn.textContent = "恢复显示";
+        unBtn.addEventListener("click", async () => {
+          const res = await api("DELETE", `/api/me/safety/hidden-posts/${pid}`, {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          extState.safetyPrefs = res.preferences;
+          renderSafetyPrefs();
+          showToast("已恢复帖子显示。", "info");
+        });
+        row.append(name, unBtn);
+        return row;
+      }));
+    }
+  }
+
+  function renderSafetyReports() {
+    const list = extEl("nv-ext-safety-reports-list");
+    if (!list) return;
+    if (extState.safetyReports.length === 0) {
+      const e = document.createElement("div");
+      e.className = "nv-ext-empty";
+      e.textContent = "你还没有提交过举报记录。";
+      list.replaceChildren(e);
+      return;
+    }
+    list.replaceChildren(...extState.safetyReports.map((r) => {
+      const item = document.createElement("article");
+      item.className = "nv-ext-item";
+      const top = document.createElement("div");
+      top.className = "nv-ext-item-top";
+      const title = document.createElement("div");
+      title.className = "nv-ext-item-title";
+      title.textContent = `举报 #${r.id} · ${EXT_SAFETY_TARGET_LABELS[r.targetType] || r.targetType} #${r.targetId}`;
+      const badge = document.createElement("span");
+      badge.className = "nv-ext-badge " + (r.targetAvailable ? "nv-ext-badge-warn" : "nv-ext-badge-neutral");
+      badge.textContent = r.targetAvailable ? "已提交 · 待处理" : "目标内容已删除";
+      top.append(title, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "nv-ext-item-meta";
+      meta.textContent = `原因：${EXT_SAFETY_REASON_LABELS[r.reason] || r.reason} · ${formatExtTime(r.createdAt)}`;
+      item.append(top, meta);
+
+      if (r.targetPreview) {
+        const prev = document.createElement("p");
+        prev.className = "nv-ext-meta";
+        prev.textContent = `对象摘要：${r.targetPreview}`;
+        item.append(prev);
+      }
+      if (r.detail) {
+        const body = document.createElement("p");
+        body.className = "nv-ext-item-body";
+        body.textContent = r.detail;
+        item.append(body);
+      }
+      return item;
+    }));
+  }
+
+  async function loadSafetyData() {
+    const seq = ++extState.seqs.safety;
+    const [prefsRes, repsRes] = await Promise.all([
+      api("GET", "/api/me/safety/preferences"),
+      api("GET", "/api/me/safety/reports")
+    ]);
+    if (seq !== extState.seqs.safety) return;
+    if (prefsRes.ok) {
+      extState.safetyPrefs = prefsRes.preferences;
+      await ensureUsersLoaded(prefsRes.preferences.blockedUserIds || []);
+      if (seq !== extState.seqs.safety) return;
+      renderSafetyPrefs();
+    }
+    if (repsRes.ok) {
+      extState.safetyReports = repsRes.reports || [];
+      renderSafetyReports();
+    }
+  }
+
+  async function openSafetyModal(options = {}) {
+    if (!requireLogin("请先登录后管理安全与隐私设置。", () => openSafetyModal(options))) return;
+    if (!els.profileModal.hidden) closeModal(els.profileModal);
+    const modal = extEl("nv-ext-safety-modal");
+    if (!modal) return;
+    switchSafetyTab(options.tab || "prefs");
+    if (options.targetType) extEl("nv-ext-rep-target-type").value = options.targetType;
+    if (options.targetId) extEl("nv-ext-rep-target-id").value = String(options.targetId);
+    openModal(modal);
+    await loadSafetyData();
+  }
+
+  /* --- Module 5: Game Subscriptions & Personal Feed UI --- */
+  const EXT_FEED_TYPE_LABELS = {
+    POST_CREATED: "新讨论",
+    SQUAD_CREATED: "新组队招募",
+    COMMENT_CREATED: "讨论新回复",
+    ANSWER_ACCEPTED: "最佳答案已采纳",
+    RECRUIT_STATUS_CHANGED: "招募状态变更",
+    SCHEDULE_UPDATED: "活动时间调整",
+    SCHEDULE_CANCELLED: "活动已取消",
+    VR_REPORT_CREATED: "新体验报告"
+  };
+
+  function buildHubSubscribeButton(hubData) {
+    const gid = hubData.game.id;
+    const isSub = Boolean(hubData.viewer && hubData.viewer.subscribed);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-xs nv-ext-sub-btn " + (isSub ? "btn-primary" : "btn-outline");
+    btn.setAttribute("aria-pressed", String(isSub));
+    btn.setAttribute("aria-label", isSub ? `取消订阅 ${hubData.game.name}` : `订阅 ${hubData.game.name}`);
+    btn.textContent = isSub ? "★ 已订阅" : "☆ 订阅游戏";
+    btn.addEventListener("click", async () => {
+      if (!requireLogin("请先登录后订阅游戏动态。", () => openGameHubModal(gid))) return;
+      btn.disabled = true;
+      const res = isSub
+        ? await api("DELETE", `/api/me/game-subscriptions/${gid}`, {})
+        : await api("POST", "/api/me/game-subscriptions", { gameId: gid });
+      btn.disabled = false;
+      if (!res.ok) {
+        showToast(formatError(res.error, res.message), "error");
+        return;
+      }
+      extState.subscribedGameIds = new Set(res.gameIds || []);
+      showToast(isSub ? `已取消订阅《${hubData.game.name}》。` : `已订阅《${hubData.game.name}》动态！`, isSub ? "info" : "success");
+      await loadGameHubData(gid);
+    });
+    return btn;
+  }
+
+  function switchFeedTab(tab) {
+    extState.feedTab = tab;
+    document.querySelectorAll("[data-feed-tab]").forEach((t) => {
+      const active = t.dataset.feedTab === tab;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    const streamPane = extEl("nv-ext-feed-pane-stream");
+    const subsPane = extEl("nv-ext-feed-pane-subs");
+    if (streamPane) streamPane.hidden = tab !== "stream";
+    if (subsPane) subsPane.hidden = tab !== "subs";
+  }
+
+  function renderSubsList() {
+    const list = extEl("nv-ext-subs-list");
+    if (!list) return;
+    const rows = state.games.map((g) => {
+      const row = document.createElement("div");
+      row.className = "nv-ext-sub-row";
+      const left = document.createElement("div");
+      left.className = "nv-ext-sub-left";
+      const img = document.createElement("img");
+      img.className = "nv-ext-sub-thumb";
+      img.src = getGameCoverUrl(g.id);
+      img.alt = "";
+      const info = document.createElement("div");
+      info.className = "nv-ext-row-main";
+      const name = document.createElement("span");
+      name.className = "nv-ext-row-label";
+      name.textContent = g.name;
+      const desc = document.createElement("span");
+      desc.className = "nv-ext-row-desc";
+      desc.textContent = `${g.genre} · ${(g.tags || []).join(" / ")}`;
+      info.append(name, desc);
+      left.append(img, info);
+
+      const right = document.createElement("div");
+      right.className = "nv-ext-head-actions";
+      const hubLink = document.createElement("button");
+      hubLink.type = "button";
+      hubLink.className = "nv-ext-link-btn";
+      hubLink.textContent = "社区中心";
+      hubLink.addEventListener("click", () => {
+        closeModal(extEl("nv-ext-feed-modal"));
+        openGameHubModal(g.id);
+      });
+
+      const isSub = extState.subscribedGameIds.has(g.id);
+      const subBtn = document.createElement("button");
+      subBtn.type = "button";
+      subBtn.className = "btn btn-xs " + (isSub ? "btn-primary" : "btn-outline");
+      subBtn.setAttribute("aria-pressed", String(isSub));
+      subBtn.textContent = isSub ? "已订阅" : "订阅";
+      subBtn.addEventListener("click", async () => {
+        subBtn.disabled = true;
+        const res = isSub
+          ? await api("DELETE", `/api/me/game-subscriptions/${g.id}`, {})
+          : await api("POST", "/api/me/game-subscriptions", { gameId: g.id });
+        subBtn.disabled = false;
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        extState.subscribedGameIds = new Set(res.gameIds || []);
+        renderSubsList();
+        await loadPersonalFeed(false);
+        showToast(isSub ? `已取消订阅《${g.name}》。` : `已订阅《${g.name}》。`, isSub ? "info" : "success");
+      });
+
+      right.append(hubLink, subBtn);
+      row.append(left, right);
+      return row;
+    });
+    list.replaceChildren(...rows);
+  }
+
+  function renderFeedList() {
+    const list = extEl("nv-ext-feed-list");
+    const unreadLabel = extEl("nv-ext-feed-unread-label");
+    if (unreadLabel) {
+      unreadLabel.textContent = extState.feedUnreadCount > 0 ? `${extState.feedUnreadCount} 条未读动态` : "全部动态已读";
+    }
+    if (!list) return;
+    if (extState.feedItems.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nv-ext-empty";
+      empty.textContent = extState.subscribedGameIds.size === 0
+        ? "暂无动态。切换到「我的游戏订阅」订阅你常玩的游戏，或关注感兴趣的帖子。"
+        : "当前分类下暂无新的真实社区动态。";
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...extState.feedItems.map((it) => {
+      const item = document.createElement("article");
+      item.className = "nv-ext-item";
+      const top = document.createElement("div");
+      top.className = "nv-ext-item-top";
+      const title = document.createElement("div");
+      title.className = "nv-ext-item-title";
+      if (!it.isRead) {
+        const dot = document.createElement("span");
+        dot.className = "nv-ext-feed-unread-dot";
+        dot.setAttribute("aria-label", "未读");
+        title.append(dot);
+      }
+      title.append(document.createTextNode(`${it.gameName} · ${it.title}`));
+      const badge = document.createElement("span");
+      badge.className = "nv-ext-badge " + (it.hasSpoiler ? "nv-ext-badge-warn" : "nv-ext-badge-neutral");
+      badge.textContent = it.hasSpoiler ? "含剧透 · 体验报告" : (EXT_FEED_TYPE_LABELS[it.type] || it.type);
+      top.append(title, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "nv-ext-item-meta";
+      meta.textContent = `${getUserLabel(it.actorId)} · ${formatExtTime(it.createdAt)}`;
+
+      const body = document.createElement("p");
+      body.className = "nv-ext-item-body";
+      body.textContent = it.summary;
+
+      const actions = document.createElement("div");
+      actions.className = "nv-ext-item-actions";
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "nv-ext-link-btn";
+      openBtn.textContent = it.postId ? "查看原文 ›" : "前往游戏社区 ›";
+      openBtn.addEventListener("click", async () => {
+        if (!it.isRead) {
+          await api("POST", "/api/me/feed/read", { ids: [it.id] }, { ignoreTokenInvalidation: true });
+          it.isRead = true;
+          extState.feedUnreadCount = Math.max(0, extState.feedUnreadCount - 1);
+        }
+        closeModal(extEl("nv-ext-feed-modal"));
+        if (it.postId) {
+          navigateTo("postDetail", { postId: it.postId, commentId: it.commentId || null, returnView: state.view });
+        } else {
+          openGameHubModal(it.gameId);
+        }
+      });
+      actions.append(openBtn);
+
+      if (!it.isRead) {
+        const rdBtn = document.createElement("button");
+        rdBtn.type = "button";
+        rdBtn.className = "nv-ext-link-btn";
+        rdBtn.textContent = "标为已读";
+        rdBtn.addEventListener("click", async () => {
+          const res = await api("POST", "/api/me/feed/read", { ids: [it.id] });
+          if (!res.ok) return;
+          it.isRead = true;
+          extState.feedUnreadCount = res.unreadCount;
+          renderFeedList();
+        });
+        actions.append(rdBtn);
+      }
+
+      item.append(top, meta, body, actions);
+      return item;
+    }));
+  }
+
+  async function loadPersonalFeed(incremental = false) {
+    const seq = ++extState.seqs.feed;
+    const list = extEl("nv-ext-feed-list");
+    if (!incremental && list) renderSkeletonList(list, 2);
+
+    const params = new URLSearchParams();
+    if (extState.feedCategory !== "all") params.set("category", extState.feedCategory);
+    if (incremental && extState.feedLatestId > 0) params.set("afterId", String(extState.feedLatestId));
+
+    const res = await api("GET", `/api/me/feed?${params.toString()}`);
+    if (seq !== extState.seqs.feed) return;
+    if (!res.ok) {
+      if (!incremental && list) list.replaceChildren(buildErrorRetryShell(formatError(res.error, res.message), () => loadPersonalFeed(false)));
+      return;
+    }
+
+    extState.subscribedGameIds = new Set(res.subscribedGameIds || []);
+    extState.feedUnreadCount = res.unreadCount || 0;
+    extState.feedLatestId = Math.max(extState.feedLatestId, res.latestEventId || 0);
+
+    if (incremental) {
+      const existingIds = new Set(extState.feedItems.map((x) => x.id));
+      const fresh = (res.items || []).filter((x) => !existingIds.has(x.id));
+      extState.feedItems = [...fresh, ...extState.feedItems];
+      if (fresh.length > 0) showToast(`已拉取 ${fresh.length} 条新动态。`, "success");
+      else showToast("已是最新动态。", "info");
+    } else {
+      extState.feedItems = res.items || [];
+    }
+
+    await ensureUsersLoaded(extState.feedItems.map((x) => x.actorId));
+    if (seq !== extState.seqs.feed) return;
+    renderSubsList();
+    renderFeedList();
+  }
+
+  async function openFeedModal() {
+    if (!requireLogin("请先登录后查看游戏订阅与个人动态。", openFeedModal)) return;
+    const modal = extEl("nv-ext-feed-modal");
+    if (!modal) return;
+    switchFeedTab("stream");
+    extState.feedLatestId = 0;
+    openModal(modal);
+    await loadPersonalFeed(false);
+  }
+
+  function bindExtEvents() {
+    const openFeedBtn = extEl("nv-ext-open-feed-btn");
+    if (openFeedBtn) {
+      openFeedBtn.addEventListener("click", () => openFeedModal());
+    }
+    document.querySelectorAll("[data-feed-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => switchFeedTab(tab.dataset.feedTab));
+    });
+    document.querySelectorAll("[data-feed-cat]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        extState.feedCategory = tab.dataset.feedCat;
+        document.querySelectorAll("[data-feed-cat]").forEach((t) => {
+          const active = t.dataset.feedCat === extState.feedCategory;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        extState.feedLatestId = 0;
+        loadPersonalFeed(false);
+      });
+    });
+    const feedRefreshBtn = extEl("nv-ext-feed-refresh");
+    if (feedRefreshBtn) {
+      feedRefreshBtn.addEventListener("click", () => loadPersonalFeed(extState.feedLatestId > 0));
+    }
+    const feedReadAllBtn = extEl("nv-ext-feed-read-all");
+    if (feedReadAllBtn) {
+      feedReadAllBtn.addEventListener("click", async () => {
+        const res = await api("POST", "/api/me/feed/read", { all: true });
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        extState.feedUnreadCount = res.unreadCount;
+        extState.feedItems.forEach((it) => { it.isRead = true; });
+        renderFeedList();
+        showToast("所有动态已标为已读（不影响原通知未读数）。", "success");
+      });
+    }
+
+    const openSafetyBtn = extEl("nv-ext-open-safety-btn");
+    if (openSafetyBtn) {
+      openSafetyBtn.addEventListener("click", () => openSafetyModal({ tab: "prefs" }));
+    }
+    document.querySelectorAll("[data-safety-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => switchSafetyTab(tab.dataset.safetyTab));
+    });
+    const saveSpoilerBtn = extEl("nv-ext-save-spoiler-btn");
+    if (saveSpoilerBtn) {
+      saveSpoilerBtn.addEventListener("click", async () => {
+        const res = await api("PATCH", "/api/me/safety/preferences", {
+          spoilerMode: extEl("nv-ext-spoiler-mode").value
+        });
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        extState.safetyPrefs = res.preferences;
+        showToast("剧透偏好已保存（作用于新增体验报告与社区中心）。", "success");
+      });
+    }
+    const blockForm = extEl("nv-ext-block-user-form");
+    if (blockForm) {
+      blockForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        err.hidden = true;
+        const uid = Number(extEl("nv-ext-block-user-input").value.trim());
+        const res = await api("POST", "/api/me/safety/blocks", { userId: uid });
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extEl("nv-ext-block-user-input").value = "";
+        extState.safetyPrefs = res.preferences;
+        await ensureUsersLoaded(res.preferences.blockedUserIds || []);
+        renderSafetyPrefs();
+        showToast("已加入屏蔽列表（仅作用于新增视图）。", "success");
+      });
+    }
+    const hidePostForm = extEl("nv-ext-hide-post-form");
+    if (hidePostForm) {
+      hidePostForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        err.hidden = true;
+        const pid = parseTargetIdInput(extEl("nv-ext-hide-post-input").value);
+        const res = await api("POST", "/api/me/safety/hidden-posts", { postId: pid });
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extEl("nv-ext-hide-post-input").value = "";
+        extState.safetyPrefs = res.preferences;
+        renderSafetyPrefs();
+        showToast("已隐藏该帖子（仅作用于新增视图）。", "success");
+      });
+    }
+    const safetyRefRep = extEl("nv-ext-safety-refresh-reports");
+    if (safetyRefRep) {
+      safetyRefRep.addEventListener("click", loadSafetyData);
+    }
+    const safetyRepForm = extEl("nv-ext-safety-report-form");
+    if (safetyRepForm) {
+      safetyRepForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        const btn = extEl("nv-ext-safety-submit-report");
+        err.hidden = true;
+        const targetId = parseTargetIdInput(extEl("nv-ext-rep-target-id").value);
+        if (!Number.isInteger(targetId) || targetId < 1) {
+          err.textContent = "请输入有效的正整数对象 ID 或帖子链接（如 #post/1）。";
+          err.hidden = false;
+          return;
+        }
+        btn.disabled = true;
+        const res = await api("POST", "/api/me/safety/reports", {
+          targetType: extEl("nv-ext-rep-target-type").value,
+          targetId,
+          reason: extEl("nv-ext-rep-reason").value,
+          detail: extEl("nv-ext-rep-detail").value
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extEl("nv-ext-rep-target-id").value = "";
+        extEl("nv-ext-rep-detail").value = "";
+        showToast("举报已提交（当前状态：已提交 · 待处理）。", "success");
+        await loadSafetyData();
+        switchSafetyTab("reports");
+      });
+    }
+    const clearPrivForm = extEl("nv-ext-clear-private-form");
+    if (clearPrivForm) {
+      clearPrivForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-safety-error");
+        err.hidden = true;
+        const scopes = Array.from(clearPrivForm.querySelectorAll('input[name="nv-ext-clear-scope"]:checked')).map((c) => c.value);
+        if (scopes.length === 0) {
+          err.textContent = "请至少选择一项要清理的新增私有数据。";
+          err.hidden = false;
+          return;
+        }
+        openConfirm("清理新增私有数据", "仅清理你勾选的本轮新增私有数据，不会影响原有浏览记录、关注、收藏、草稿与私聊。确定继续吗？", async () => {
+          const res = await api("POST", "/api/me/safety/clear-private-data", { scopes });
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          clearPrivForm.querySelectorAll('input[name="nv-ext-clear-scope"]').forEach((c) => { c.checked = false; });
+          if (scopes.includes("vr_device")) extState.vrDevice = null;
+          await loadSafetyData();
+          showToast("所选新增私有数据已清理。", "success");
+        });
+      });
+    }
+
+    const openScheduleBtn = extEl("nv-ext-open-schedule-btn");
+    if (openScheduleBtn) {
+      openScheduleBtn.addEventListener("click", () => openScheduleModal());
+    }
+    const schPrev = extEl("nv-ext-sch-prev-week");
+    if (schPrev) {
+      schPrev.addEventListener("click", () => {
+        if (!extState.scheduleWeekStart) return;
+        extState.scheduleWeekStart = shiftDateStr(extState.scheduleWeekStart, -7);
+        extState.scheduleSelectedDay = "";
+        loadMySchedule();
+      });
+    }
+    const schThis = extEl("nv-ext-sch-this-week");
+    if (schThis) {
+      schThis.addEventListener("click", () => {
+        extState.scheduleWeekStart = "";
+        extState.scheduleSelectedDay = "";
+        loadMySchedule();
+      });
+    }
+    const schNext = extEl("nv-ext-sch-next-week");
+    if (schNext) {
+      schNext.addEventListener("click", () => {
+        if (!extState.scheduleWeekStart) return;
+        extState.scheduleWeekStart = shiftDateStr(extState.scheduleWeekStart, 7);
+        extState.scheduleSelectedDay = "";
+        loadMySchedule();
+      });
+    }
+    const schClearDay = extEl("nv-ext-sch-clear-day");
+    if (schClearDay) {
+      schClearDay.addEventListener("click", () => {
+        extState.scheduleSelectedDay = "";
+        renderScheduleView();
+      });
+    }
+    document.querySelectorAll("[data-sch-status]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        extState.scheduleStatusFilter = tab.dataset.schStatus;
+        document.querySelectorAll("[data-sch-status]").forEach((t) => {
+          const active = t.dataset.schStatus === extState.scheduleStatusFilter;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        renderScheduleView();
+      });
+    });
+    const schReschedCancel = extEl("nv-ext-sch-reschedule-cancel");
+    if (schReschedCancel) {
+      schReschedCancel.addEventListener("click", () => {
+        extEl("nv-ext-sch-reschedule-form").hidden = true;
+        extEl("nv-ext-sch-error").hidden = true;
+        extState.scheduleReschedulingPostId = null;
+      });
+    }
+    const schReschedForm = extEl("nv-ext-sch-reschedule-form");
+    if (schReschedForm) {
+      schReschedForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const postId = extState.scheduleReschedulingPostId;
+        if (!postId) return;
+        const err = extEl("nv-ext-sch-error");
+        const btn = extEl("nv-ext-sch-reschedule-submit");
+        err.hidden = true;
+        btn.disabled = true;
+        const res = await api("PATCH", `/api/schedule/events/${postId}/time`, {
+          startTime: extEl("nv-ext-sch-start-input").value,
+          endTime: extEl("nv-ext-sch-end-input").value
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        schReschedForm.hidden = true;
+        extState.scheduleReschedulingPostId = null;
+        showToast("活动时间已更新。", "success");
+        await loadMySchedule();
+      });
+    }
+    const schIcsBtn = extEl("nv-ext-sch-export-ics");
+    if (schIcsBtn) {
+      schIcsBtn.addEventListener("click", async () => {
+        const res = await api("GET", "/api/me/schedule/ics");
+        if (!res.ok) {
+          showToast(formatError(res.error, res.message), "error");
+          return;
+        }
+        if (res.eventCount === 0) {
+          showToast("暂无已确认的活动可导出。", "info");
+          return;
+        }
+        const blob = new Blob([res.ics], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = res.filename || "netvios-schedule.ics";
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`已导出 ${res.eventCount} 条日程到日历文件。`, "success");
+      });
+    }
+
+    const openVrBtn = extEl("nv-ext-open-vr-btn");
+    if (openVrBtn) {
+      openVrBtn.addEventListener("click", () => openVrModal());
+    }
+    const forumHubBtn = extEl("nv-ext-forum-hub-btn");
+    if (forumHubBtn) {
+      forumHubBtn.addEventListener("click", () => {
+        if (state.forumFilter.gameId) openGameHubModal(Number(state.forumFilter.gameId));
+      });
+    }
+
+    const editToggle = extEl("nv-ext-vr-edit-toggle");
+    if (editToggle) {
+      editToggle.addEventListener("click", () => {
+        const form = extEl("nv-ext-vr-profile-form");
+        const nextHidden = !form.hidden;
+        form.hidden = nextHidden;
+        extEl("nv-ext-vr-profile-error").hidden = true;
+        if (!nextHidden) {
+          fillVrProfileForm(extState.vrDevice);
+          extEl("nv-ext-vr-headset").focus();
+        }
+      });
+    }
+
+    const cancelEdit = extEl("nv-ext-vr-cancel-edit");
+    if (cancelEdit) {
+      cancelEdit.addEventListener("click", () => {
+        extEl("nv-ext-vr-profile-form").hidden = true;
+        extEl("nv-ext-vr-profile-error").hidden = true;
+      });
+    }
+
+    const clearBtn = extEl("nv-ext-vr-clear-btn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        openConfirm("清空设备档案", "确认清空当前 VR 设备档案并恢复默认私有状态吗？", async () => {
+          const res = await api("DELETE", "/api/me/vr-device", {});
+          if (!res.ok) {
+            showToast(formatError(res.error, res.message), "error");
+            return;
+          }
+          extState.vrDevice = res.device;
+          renderVrDeviceSummary();
+          fillVrProfileForm(res.device);
+          extEl("nv-ext-vr-profile-form").hidden = true;
+          showToast("设备档案已清空。", "success");
+        });
+      });
+    }
+
+    const profileForm = extEl("nv-ext-vr-profile-form");
+    if (profileForm) {
+      profileForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-vr-profile-error");
+        const btn = extEl("nv-ext-vr-save-btn");
+        err.hidden = true;
+        btn.disabled = true;
+        const res = await api("PATCH", "/api/me/vr-device", {
+          headsetModel: extEl("nv-ext-vr-headset").value,
+          connectionMode: extEl("nv-ext-vr-conn").value,
+          playPosture: extEl("nv-ext-vr-posture").value,
+          locomotionPref: extEl("nv-ext-vr-locomotion").value,
+          playSpace: extEl("nv-ext-vr-space").value,
+          comfortPrefs: Array.from(extState.vrComfortDraft),
+          note: extEl("nv-ext-vr-note").value,
+          visibility: extEl("nv-ext-vr-visibility").value
+        });
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        extState.vrDevice = res.device;
+        renderVrDeviceSummary();
+        profileForm.hidden = true;
+        showToast("VR 设备档案已保存。", "success");
+      });
+    }
+
+    document.querySelectorAll("[data-vr-scope]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        extState.vrScope = tab.dataset.vrScope;
+        document.querySelectorAll("[data-vr-scope]").forEach((t) => {
+          const active = t.dataset.vrScope === extState.vrScope;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        loadVrReports();
+      });
+    });
+
+    const newRepBtn = extEl("nv-ext-vr-new-report-btn");
+    if (newRepBtn) {
+      newRepBtn.addEventListener("click", () => openVrReportEditor(null));
+    }
+    const cancelRepBtn = extEl("nv-ext-vr-report-cancel");
+    if (cancelRepBtn) {
+      cancelRepBtn.addEventListener("click", () => {
+        extEl("nv-ext-vr-report-form").hidden = true;
+        extEl("nv-ext-vr-report-error").hidden = true;
+        extState.vrEditingReportId = null;
+      });
+    }
+    const repSummary = extEl("nv-ext-rep-summary");
+    if (repSummary) {
+      repSummary.addEventListener("input", () => {
+        updateCharCounter(repSummary, extEl("nv-ext-rep-summary-count"), 1000);
+      });
+    }
+    const repForm = extEl("nv-ext-vr-report-form");
+    if (repForm) {
+      repForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = extEl("nv-ext-vr-report-error");
+        const btn = extEl("nv-ext-rep-submit-btn");
+        err.hidden = true;
+        btn.disabled = true;
+        const tags = String(extEl("nv-ext-rep-tags").value || "")
+          .split(/[\s,，、;；]+/)
+          .map((t) => t.replace(/^#+/, "").trim())
+          .filter(Boolean);
+        const rawPid = extEl("nv-ext-rep-post-id").value.trim();
+        const payload = {
+          gameId: Number(extEl("nv-ext-rep-game").value),
+          headsetModel: extEl("nv-ext-rep-headset").value,
+          connectionMode: extEl("nv-ext-rep-conn").value,
+          playPosture: extEl("nv-ext-rep-posture").value,
+          tags,
+          postId: rawPid ? Number(rawPid) : null,
+          summary: extEl("nv-ext-rep-summary").value,
+          hasSpoiler: Boolean(extEl("nv-ext-rep-spoiler").checked)
+        };
+        const editingId = extState.vrEditingReportId;
+        const res = editingId
+          ? await api("PATCH", `/api/vr-reports/${editingId}`, payload)
+          : await api("POST", "/api/vr-reports", payload);
+        btn.disabled = false;
+        if (!res.ok) {
+          err.textContent = formatError(res.error, res.message);
+          err.hidden = false;
+          return;
+        }
+        repForm.hidden = true;
+        extState.vrEditingReportId = null;
+        showToast(editingId ? "体验报告已更新。" : "体验报告已发布。", "success");
+        await loadVrReports();
+      });
+    }
+
+    const filterGame = extEl("nv-ext-vr-filter-game");
+    if (filterGame) {
+      filterGame.addEventListener("change", () => {
+        extState.vrFilter.gameId = filterGame.value;
+        loadVrReports();
+      });
+    }
+    const filterHeadset = extEl("nv-ext-vr-filter-headset");
+    if (filterHeadset) {
+      let timer = null;
+      filterHeadset.addEventListener("input", () => {
+        extState.vrFilter.headset = filterHeadset.value;
+        clearTimeout(timer);
+        timer = setTimeout(loadVrReports, 180);
+      });
+    }
+    const filterTag = extEl("nv-ext-vr-filter-tag");
+    if (filterTag) {
+      filterTag.addEventListener("change", () => {
+        extState.vrFilter.tag = filterTag.value;
+        loadVrReports();
+      });
+    }
+    const filterReset = extEl("nv-ext-vr-filter-reset");
+    if (filterReset) {
+      filterReset.addEventListener("click", () => {
+        extState.vrFilter = { gameId: "", headset: "", tag: "" };
+        if (filterGame) filterGame.value = "";
+        if (filterHeadset) filterHeadset.value = "";
+        if (filterTag) filterTag.value = "";
+        loadVrReports();
+      });
+    }
+  }
+
+  bindExtEvents();
   init();
 })();

@@ -1,0 +1,127 @@
+{
+  "name": "Xiaohe Multi-Turn Local NLU Dialogue Benchmark (12 Scenarios / 26 Turns)",
+  "description": "Evaluates multi-turn context carry-over, proactive slot-filling, mid-turn modification, negation contrast, multi-game disambiguation, and confirmation-gated writes.",
+  "scenarios": [
+    {
+      "id": "D01",
+      "name": "攻略追问组队（跨轮游戏上下文继承）",
+      "category": "context_carryover",
+      "turns": [
+        { "q": "峡谷竞技场有攻略吗？", "expect": { "kind": "search", "filter": { "gameId": "103", "boardId": 2 } } },
+        { "q": "那组队呢？", "expect": { "kind": "search", "filter": { "gameId": "103", "boardId": 4 } } },
+        { "q": "只看招募中的", "expect": { "kind": "search", "filter": { "gameId": "103", "boardId": 4, "recruitStatus": "open" } } }
+      ]
+    },
+    {
+      "id": "D02",
+      "name": "多轮组队追问补全与中途修改",
+      "category": "slot_filling_and_modify",
+      "turns": [
+        { "q": "周末想开黑", "expect": { "kind": "squad_draft", "draft": { "gameId": null, "time": "周末" }, "nextMissingSlot": "game" } },
+        { "q": "峡谷竞技场", "expect": { "kind": "squad_draft", "draft": { "gameId": "103" }, "nextMissingSlot": "slots" } },
+        { "q": "缺2位", "expect": { "kind": "squad_draft", "draft": { "slots": "缺2位" }, "nextMissingSlot": "role" } },
+        { "q": "位置不限", "expect": { "kind": "squad_draft", "draft": { "role": "不限位置" }, "missingSlotsCount": 0 } },
+        { "q": "改成明晚9点，换成辅助", "expect": { "kind": "squad_draft", "draft": { "gameId": "103", "time": "明晚9点", "slots": "缺2位", "role": "辅助" } } }
+      ]
+    },
+    {
+      "id": "D03",
+      "name": "否定转折切换意图（取消草稿转攻略）",
+      "category": "negation_contrast",
+      "turns": [
+        { "q": "周末想开黑", "expect": { "kind": "squad_draft" } },
+        { "q": "不组队，只想看攻略", "expect": { "kind": "search", "filter": { "boardId": 2 }, "squadDraftCleared": true, "switchedFromNegation": true } }
+      ]
+    },
+    {
+      "id": "D04",
+      "name": "纯否定表达不误触招募草稿",
+      "category": "negation_safety",
+      "turns": [
+        { "q": "峡谷竞技场不想开黑", "expect": { "kind": "negated_squad", "gameId": 103, "squadDraftCleared": true } }
+      ]
+    },
+    {
+      "id": "D05",
+      "name": "显式多游戏歧义拒绝猜测 + 序号澄清恢复",
+      "category": "disambiguation",
+      "turns": [
+        { "q": "星轨远征和峡谷竞技场有攻略吗", "expect": { "kind": "clarify_game", "candidatesCount": 2 } },
+        { "q": "第二个", "expect": { "kind": "search", "filter": { "gameId": "103", "boardId": 2 } } }
+      ]
+    },
+    {
+      "id": "D06",
+      "name": "模糊表达「两个游戏都行」拒绝擅自决定",
+      "category": "disambiguation",
+      "turns": [
+        { "q": "两个游戏都行", "expect": { "kind": "clarify_game", "explicitIndecision": true } }
+      ]
+    },
+    {
+      "id": "D07",
+      "name": "一次说全四要素直接产出完整草稿",
+      "category": "one_shot_draft",
+      "turns": [
+        { "q": "峡谷竞技场今晚8点缺1位辅助", "expect": { "kind": "squad_draft", "draft": { "gameId": "103", "time": "今晚8点", "slots": "缺1位", "role": "辅助" }, "missingSlotsCount": 0 } }
+      ]
+    },
+    {
+      "id": "D08",
+      "name": "跨游戏继承版块上下文",
+      "category": "context_carryover",
+      "turns": [
+        { "q": "星轨远征有攻略吗", "expect": { "kind": "search", "filter": { "gameId": "101", "boardId": 2 } } },
+        { "q": "那深海建造者呢", "expect": { "kind": "search", "filter": { "gameId": "105", "boardId": 2 } } }
+      ]
+    },
+    {
+      "id": "D09",
+      "name": "帖子详情上下文收藏与招募状态二次确认",
+      "category": "confirm_gated_writes",
+      "ctx": {
+        "currentPost": {
+          "id": 24,
+          "boardId": 4,
+          "gameId": 103,
+          "authorId": 1,
+          "title": "峡谷今晚缺辅助",
+          "following": false,
+          "bookmarked": false
+        }
+      },
+      "turns": [
+        { "q": "收藏这篇", "expect": { "kind": "confirm_relation", "follow": false, "remove": false } },
+        { "q": "标记已满员", "expect": { "kind": "confirm_recruit_status", "nextStatus": "full" } },
+        { "q": "重新开放招募", "expect": { "kind": "confirm_recruit_status", "nextStatus": "open" } }
+      ]
+    },
+    {
+      "id": "D10",
+      "name": "中途取消草稿清理上下文",
+      "category": "cancellation",
+      "turns": [
+        { "q": "写组队帖", "expect": { "kind": "squad_draft" } },
+        { "q": "算了", "expect": { "kind": "cancelled", "hadFlow": true, "squadDraftCleared": true } }
+      ]
+    },
+    {
+      "id": "D11",
+      "name": "简称识别与求助意图",
+      "category": "alias_and_sort",
+      "turns": [
+        { "q": "深海卡关求助", "expect": { "kind": "search", "filter": { "gameId": "105", "boardId": 3 } } },
+        { "q": "看热门", "expect": { "kind": "search", "filter": { "gameId": "105", "boardId": 3, "sort": "hot" } } }
+      ]
+    },
+    {
+      "id": "D12",
+      "name": "组队中途换游戏保留时间人数",
+      "category": "slot_filling_and_modify",
+      "turns": [
+        { "q": "疾风竞速今晚9点缺2人", "expect": { "kind": "squad_draft", "draft": { "gameId": "106", "time": "今晚9点", "slots": "缺2人" } } },
+        { "q": "游戏换成王国棋局", "expect": { "kind": "squad_draft", "draft": { "gameId": "107", "time": "今晚9点", "slots": "缺2人" } } }
+      ]
+    }
+  ]
+}
