@@ -81,7 +81,8 @@
       keywords: [
         "开黑", "招募", "找队友", "缺一位", "缺一", "缺人", "缺个", "缺俩",
         "组队", "车队", "五黑", "双排", "三排", "四排", "拉人", "约局",
-        "来队友", "蹲队友", "固定队", "联机搭子"
+        "来队友", "蹲队友", "固定队", "联机搭子",
+        "发车", "缺辅助", "缺奶妈", "缺输出", "缺坦克", "缺打野"
       ]
     },
     {
@@ -1353,7 +1354,7 @@
   }
 
   function getGameCoverUrl(gameId) {
-    return `./assets/covers/game-${gameId}.jpg`;
+    return `/assets/covers/game-${gameId}.jpg`;
   }
 
   function avatarColorFor(userId) {
