@@ -33,22 +33,32 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/lobby-desktop.png" alt="桌面端游戏大厅" /><br />
-      <sub>桌面端游戏大厅 · 焦点轮播、偏好收藏与多维检索</sub>
+      <img src="docs/screenshots/structured-squad.png" alt="结构化组队详情" /><br />
+      <sub>结构化组队详情 · 角色槽位、成员进度与审批流转</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/post-detail-squad.png" alt="组队招募详情" /><br />
-      <sub>组队招募详情 · 结构化槽位、状态流转与楼中楼回复</sub>
-    </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/assistant-multiturn.png" alt="小核本地多轮助手" /><br />
       <sub>「小核」本地多轮助手 · 上下文追问、草稿生成与确认执行</sub>
     </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/vr-device-reports.png" alt="VR 设备档案与体验报告" /><br />
+      <sub>VR 设备档案与体验报告 · 头显配置、隐私可见性与玩家实测</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/game-community-hub.png" alt="游戏专属社区中心" /><br />
+      <sub>游戏专属社区中心 · 按游戏聚合招募、热门攻略、问答与体验情报</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/knowledge-base.png" alt="个人攻略知识库" /><br />
+      <sub>个人攻略知识库 · 自定义收藏夹、个人笔记、标签与联合检索</sub>
+    </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/lobby-mobile.png" alt="移动端自适应布局" /><br />
-      <sub>移动端自适应布局 · 覆盖 320px–1440px 多档视口零溢出</sub>
+      <sub>移动端自适应布局 · 320px–1440px 多档视口零横向溢出</sub>
     </td>
   </tr>
 </table>
@@ -115,11 +125,14 @@ python sample_testcases/run_sample_testcases.py
 
 # 全量契约 + V4 扩展回归（公开样例 + 9 组扩展套件）
 python sample_testcases/run_sample_testcases.py --full
+
+# 第二轮 NV-EXT 五大模块独立接口回归
+python tests/api/test_nv_ext_contracts.py
 ```
 
 ### 2. 真实评测与验收结果摘要
 
-所有数据均来自本机实测运行，详细明细见 [`evaluation/REPORT.md`](./evaluation/REPORT.md) 与 [`evaluation/results.json`](./evaluation/results.json)：
+所有数据均来自本机与 CI 实测运行，详细明细见 [`evaluation/REPORT.md`](./evaluation/REPORT.md)、[`evaluation/results.json`](./evaluation/results.json) 与 **[最终交付验收报告 (`docs/ACCEPTANCE_REPORT.md`)](./docs/ACCEPTANCE_REPORT.md)**：
 
 | 验证维度 | 执行命令 | 实测结果 |
 | --- | --- | --- |
@@ -127,7 +140,8 @@ python sample_testcases/run_sample_testcases.py --full
 | **发帖归类冻结独立留出集** | `node evaluation/run_eval.cjs` | **39/40 (97.5%)**，游戏 **100.0%**，版块 F1 **97.7%**，误推荐率 **0/18 (0.0%)** |
 | **小核多轮本地对话基准** | `node evaluation/run_eval.cjs` | **12/12 场景 · 26/26 轮 (100.0%)**，0 越权自动写入 |
 | **公开样例 + 全量契约回归** | `python sample_testcases/run_sample_testcases.py --full` | **100% 通过**（公开样例 + 9 组扩展断言 + 200 步 185 层级联删评压测） |
-| **浏览器端到端验收（E2E）** | `node tests/e2e/acceptance.cjs` | 覆盖核心闭环、双账号隔离、私聊自动已读、快速切会话竞态、招募流转、V4/NV-EXT 及 `390px/320px` 移动端零溢出 |
+| **NV-EXT 5 模块独立回归** | `python tests/api/test_nv_ext_contracts.py` | **5/5 模块通过**（VR/日程/社区中心/治理/订阅动态，零污染核心通知） |
+| **浏览器端到端验收（E2E）** | `node tests/e2e/acceptance.cjs` | **7/7 场景全通过**（0 控制台错误、0 HTTP 4xx/5xx、390px/320px 零溢出） |
 
 ---
 
@@ -148,9 +162,11 @@ netvios-vr-game-center/
 ├── evaluation/                          # 可复现离线评测模块（datasets + run_eval.cjs + REPORT.md）
 ├── sample_testcases/
 │   └── run_sample_testcases.py          # 公开样例与 --full 全量契约自测脚本
-├── tests/e2e/                           # Playwright 验收 E2E 套件（外部解析，零污染 package.json）
-├── .github/workflows/ci.yml             # 轻量 GitHub Actions CI（语法/零依赖/评测/契约自动验收）
-├── docs/                                # README 展示截图与静态按钮资源
+├── tests/
+│   ├── api/test_nv_ext_contracts.py     # 第二轮 NV-EXT 5 模块独立契约回归脚本（Python 标准库）
+│   └── e2e/                             # Playwright 验收 E2E 套件（外部解析，零污染 package.json）
+├── .github/workflows/ci.yml             # 轻量 GitHub Actions CI（语法/零依赖/评测/全量契约自动验收）
+├── docs/                                # 最终验收报告（ACCEPTANCE_REPORT.md）与功能截图
 ├── 设计文档.md                           # 完整架构、数据模型、规则边界与真实测试报告
 └── LICENSE                              # PolyForm Noncommercial 1.0.0（禁止商用）
 ```

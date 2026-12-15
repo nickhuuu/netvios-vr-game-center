@@ -61,3 +61,4 @@ jobs:
 
           python sample_testcases/run_sample_testcases.py
           python sample_testcases/run_sample_testcases.py --full
+          python tests/api/test_nv_ext_contracts.py
