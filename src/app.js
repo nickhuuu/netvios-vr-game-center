@@ -9328,7 +9328,7 @@
     /* Reset Workbench */
     els.resetButton.addEventListener("click", () => {
       openConfirm(
-        "确认重置数据",
+        "确认重置工作台",
         "将清空所有用户、帖子、评论、关注、收藏、私聊和通知，恢复为初始状态（游戏与版块保留）。确定继续吗？",
         async () => {
           const res = await api("POST", "/api/reset", {}, { useToken: false });
