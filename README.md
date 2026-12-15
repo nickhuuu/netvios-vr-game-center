@@ -15,6 +15,11 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-e17055" alt="PolyForm Noncommercial 1.0.0" /></a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/lobby-desktop.png" alt="NetVios VR Game Center 游戏广场桌面端大厅全景" width="96%" /><br />
+  <sub>桌面端游戏大厅全景 · 游戏焦点轮播、多维筛选检索、社区入口与「小核」本地多轮助手</sub>
+</p>
+
 ---
 
 ## 🌐 在线体验 vs 本地正式服务
@@ -23,7 +28,7 @@
 | --- | --- | --- |
 | **访问方式** | [打开 GitHub Pages 在线预览](https://nickhuuu.github.io/netvios-vr-game-center/)（免部署） | `node main.js` → `http://127.0.0.1:8000` |
 | **运行机制** | 浏览器内运行同源 `src/forum.js` + `src/demo-runtime.js` 模拟层，`localStorage` 持久化 | Node.js 20+ 原生 HTTP 服务，纯内存存储，**零第三方依赖、零外网请求** |
-| **初始数据** | 预置 12 位玩家、36 篇全游戏/全版块讨论、多层评论、私聊与 V4/VR 扩展样例，顶部支持一键切号 | **标准空库启动**，保留全部原始 26 条考核接口与契约 100% 兼容 |
+| **初始数据** | 预置 12 位玩家、36 篇全游戏/全版块讨论、多层评论、私聊与 V4/VR 扩展样例，顶部支持一键切号 | **标准空库启动**，向后兼容全部原始 26 条考核接口与字段契约 |
 | **适用场景** | 快速浏览界面、多账号交互体验与小核多轮问答演示 | 正式功能验收、契约自测与双标签页跨账号实测 |
 
 ---
@@ -58,7 +63,7 @@
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/lobby-mobile.png" alt="移动端自适应布局" /><br />
-      <sub>移动端自适应布局 · 320px–1440px 多档视口零横向溢出</sub>
+      <sub>移动端自适应布局 · 390px 移动视口实景与多档响应式适配</sub>
     </td>
   </tr>
 </table>
@@ -67,12 +72,12 @@
 
 ## 核心亮点
 
-- **零依赖全栈闭环与安全隔离**：纯 Node.js 20+ 原生服务 + Vanilla JS/CSS，覆盖账户鉴权（16 字节随机盐 + `scryptSync` + `timingSafeEqual`）、游戏大厅检索、分版发帖、多层楼中楼回复与级联删评、关注/收藏、通知去重（`REPLY` 优先）及全链路 XSS 文本安全防护。
-- **结构化组队、可解释匹配与组队日程**：支持玩家组队画像、队伍角色槽位/时段配置与申请审批闭环（自动流转 `open / full` 并保护手动关闭）；`GET /api/squads/match` 提供硬约束过滤与时段重合分钟数打分；自动派生个人周日程、时间冲突检测、满员候补队列与 `.ics` 日历导出。
+- **零依赖全栈闭环与安全隔离**：纯 Node.js 20+ 原生服务 + Vanilla JS/CSS，覆盖账户鉴权（16 字节随机盐 + `scryptSync` + `timingSafeEqual`）、游戏大厅检索、分版发帖、多层楼中楼回复与级联删评、关注/收藏、通知去重（`REPLY` 优先）及基于文本节点的 XSS 注入防护。
+- **结构化组队、可解释匹配与组队日程**：支持玩家组队画像、队伍角色槽位/时段配置与申请审批闭环（自动流转 `open / full` 并保护手动关闭）；`GET /api/squads/match` 提供硬约束过滤与时段重合占比/分钟数打分；自动派生个人周日程、时间冲突检测、满员候补队列与 `.ics` 日历导出。
 - **「小核」本地多轮智能助手**：零外部 API 的确定性对话状态机，支持跨轮游戏/版块上下文继承、缺失组队槽位追问、中途改口、否定转折取消草稿与多游戏歧义拒绝盲猜；所有写操作均需用户显式确认。
 - **攻略问答沉淀与个人攻略知识库**：问题求助支持「未解决 / 已解决」筛选、最佳答案采纳与评论点赞（删评子树自动回退）；「我的收藏」内置自定义收藏夹、个人笔记（≤500 字）、去重标签与标题/正文/笔记/标签联合检索，按账号严格隔离。
-- **增强社区搜索与个性化内容推荐**：保留精确子串搜索的同时提供显式增强搜索（BM25 + 字段加权 + 中文 2-gram 模糊 + 英文拼写容错 + 评论定位 + 纯 DOM `<mark>` 安全高亮）；基于真实互动与 24h 时间衰减行为动态生成个性化推荐并执行同游戏多样性重排，冷启动诚实展示热门探索。
-- **近实时同步与私聊体验优化**：只读 `GET /api/sync`（`syncVersion` 零变化快路径）+ 前端 `SyncManager` 自适应轮询、单飞去重与断网无感恢复；打开私聊会话自动标已读并同步清理关联 `MESSAGE` 通知，快速切换会话具备请求序号防竞态与单会话草稿隔离。
+- **增强社区搜索与个性化内容推荐**：保留精确子串搜索的同时提供显式增强搜索（实时内存类 BM25 评分 + 字段加权 + 中文 2-gram 模糊 + 长度 ≥ 4 英文受限编辑距离 ≤ 1 拼写容错 + 评论定位 + 纯 DOM `<mark>` 安全高亮）；融合显式互动与 24h 倒数时间衰减 `1/(1+h/24)` 行为信号生成可解释推荐并执行同游戏多样性重排，冷启动诚实回退热门探索。
+- **近实时同步与私聊体验优化**：只读 `GET /api/sync`（`syncVersion` 零变化快路径）+ 前端自适应同步调度器（`state.sync` / `runSyncTick`）动态调频、单飞去重、`state.sync.epoch` 过期响应丢弃与指数退避恢复；打开私聊会话自动标已读并同步清理关联 `MESSAGE` 通知，快速切换会话具备请求序号防竞态与单会话草稿隔离。
 - **VR 社区专属体验与轻治理**：提供头显设备档案（默认私有、可控公开）与玩家实测体验报告、按游戏聚合的「游戏专属社区中心」、游戏订阅与独立个人动态流，以及独立作用域的屏蔽、隐藏、举报、剧透偏好与隐私数据定向清理。
 
 ---
@@ -259,16 +264,19 @@ python tests/api/test_nv_ext_contracts.py
 
 ### 2. 真实评测与验收结果摘要
 
-所有数据均来自本机与 CI 实测运行，详细明细见 [`evaluation/REPORT.md`](./evaluation/REPORT.md)、[`evaluation/results.json`](./evaluation/results.json) 与 **[最终交付验收报告 (`docs/ACCEPTANCE_REPORT.md`)](./docs/ACCEPTANCE_REPORT.md)**：
+以下数据与最新 GitHub Actions CI 运行日志、[`evaluation/REPORT.md`](./evaluation/REPORT.md)、[`evaluation/results.json`](./evaluation/results.json) 及 **[最终交付验收报告 (`docs/ACCEPTANCE_REPORT.md`)](./docs/ACCEPTANCE_REPORT.md)** 保持一致：
 
 | 验证维度 | 执行命令 | 实测结果 |
 | --- | --- | --- |
-| **发帖归类核心集 / 开发集** | `node evaluation/run_eval.cjs` | **20/20 (100.0%)** · **40/40 (100.0%)**，误推荐率 **0.0%** |
-| **发帖归类冻结独立留出集** | `node evaluation/run_eval.cjs` | **40/40 (100.0%)**，游戏 **100.0%**，版块 F1 **100.0%**，误推荐率 **0/18 (0.0%)** |
+| **发帖归类核心集 / 开发集** | `node evaluation/run_eval.cjs` | **20/20 (100.0%)** · **40/40 (100.0%)**，误推荐率 **0/10 · 0/18 (0.0%)** |
+| **发帖归类冻结独立留出集** | `node evaluation/run_eval.cjs` | **40/40 (100.0%)**，游戏 **40/40 (100.0%)**，版块 F1 **100.0%**，误推荐率 **0/18 (0.0%)** |
 | **小核多轮本地对话基准** | `node evaluation/run_eval.cjs` | **12/12 场景 · 26/26 轮 (100.0%)**，0 越权自动写入 |
-| **公开样例 + 全量契约回归** | `python sample_testcases/run_sample_testcases.py --full` | **100% 通过**（公开样例 + 9 组扩展断言 + 200 步 185 层级联删评压测） |
-| **NV-EXT 5 模块独立回归** | `python tests/api/test_nv_ext_contracts.py` | **5/5 模块通过**（VR/日程/社区中心/治理/订阅动态，零污染核心通知） |
-| **浏览器端到端验收（E2E）** | `node tests/e2e/acceptance.cjs` | **7/7 场景全通过**（0 控制台错误、0 HTTP 4xx/5xx、390px/320px 零溢出） |
+| **公开样例 + 全量契约回归** | `python sample_testcases/run_sample_testcases.py --full` | **全部通过**（公开样例 + 9 组扩展断言，覆盖 26 条核心路由与 V4 六项模块） |
+| **NV-EXT 5 模块独立回归** | `python tests/api/test_nv_ext_contracts.py` | **5/5 模块通过**（VR/日程/社区中心/治理/订阅动态，与 `/api/notifications` 隔离） |
+| **浏览器端到端验收（E2E）** | `node tests/e2e/acceptance.cjs` | **7/7 场景通过**（0 控制台错误、0 HTTP 4xx/5xx、390px/320px 模拟视口零溢出） |
+| **自动化 CI 流水线** | [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) | **全部通过**（零外部依赖校验 + 语法检查 + 离线评测 + 全量契约与 NV-EXT 回归） |
+
+> 另已完成 200 请求 / 185 层评论级联清理专项压测，明细见 [`docs/ACCEPTANCE_REPORT.md`](./docs/ACCEPTANCE_REPORT.md)。
 
 ---
 
@@ -277,12 +285,12 @@ python tests/api/test_nv_ext_contracts.py
 ```text
 Browser (index.html + src/styles.css + src/app.js + assets/)
    │  UTF-8 JSON over relative HTTP (/api/*, /health)
-   │  Adaptive Incremental Sync (GET /api/sync)
+   │  Adaptive Incremental Polling (GET /api/sync)
    ▼
 main.js (HTTP 服务入口：静态资源、/health、/api/games*、/api/boards、/api/reset)
    │  forum.handle(store, method, path, body, context)
    ▼
-src/forum.js (createStore 内存存储 + 26 条核心契约路由 + V4 6 项 + NV-EXT 5 项模块)
+src/forum.js (createStore 内存存储 + 26 条核心契约路由 + V4 六项 + NV-EXT 五项模块)
 ```
 
 ```text
@@ -291,9 +299,9 @@ netvios-vr-game-center/
 ├── index.html                           # 7 大核心视图与交互弹窗结构
 ├── package.json                         # 工程元信息（0 dependencies）
 ├── src/
-│   ├── forum.js                         # 内存存储、26 条核心契约路由、6 项 V4 + 5 项 NV-EXT 业务模块
+│   ├── forum.js                         # 内存存储、26 条核心契约路由、V4 六项 + NV-EXT 五项业务模块
 │   ├── games.js                         # 游戏大厅检索模块（只读保留）
-│   ├── app.js                           # 前端路由、SyncManager、小核多轮引擎与交互状态机
+│   ├── app.js                           # 前端路由、自适应同步调度器、小核多轮引擎与交互状态机
 │   └── styles.css                       # 桌面/移动多档视口深色主题样式
 ├── seed/                                # 固定公开游戏（games.json）与版块（boards.json）
 ├── assets/                              # 品牌标识、游戏封面与原创小核矢量素材
@@ -302,14 +310,14 @@ netvios-vr-game-center/
 │   └── run_sample_testcases.py          # 公开样例与 --full 全量契约自测脚本
 ├── tests/
 │   ├── api/test_nv_ext_contracts.py     # 第二轮 NV-EXT 5 模块独立契约回归脚本（Python 标准库）
-│   └── e2e/                             # Playwright 验收 E2E 套件（外部解析，零污染 package.json）
+│   └── e2e/                             # Playwright 验收 E2E 套件（外部按需解析，不写入 package.json）
 ├── .github/workflows/ci.yml             # 轻量 GitHub Actions CI（语法/零依赖/评测/全量契约自动验收）
 ├── docs/                                # 最终验收报告（ACCEPTANCE_REPORT.md）与功能截图
-├── 设计文档.md                           # 完整架构、数据模型、规则边界与真实测试报告
+├── 设计文档.md                           # 架构决策、基础契约、测试证据、已知限制与 AI 协作说明
 └── LICENSE                              # PolyForm Noncommercial 1.0.0（禁止商用）
 ```
 
-> 更多接口设计、状态机边界、安全性分析与已知局限，请查阅根目录 **[设计文档.md](./设计文档.md)**。
+> 更多接口设计、状态机边界、安全性分析、已知限制与 AI 协作说明，请查阅根目录 **[设计文档.md](./设计文档.md)**。
 
 ---
 
